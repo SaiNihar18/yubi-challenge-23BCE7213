@@ -60,6 +60,17 @@ jobs:
           make run-edge
           grep -q ',ERROR,STALE_CURVE,' output/pricing_results.csv
           grep -q '## Input errors' output/summary.md
+      - name: Your own data folder, given as an absolute path
+        run: |
+          make run DATA_DIR="$PWD/data/sample"
+          test "$(grep -c ',OK,' output/pricing_results.csv)" = "30"
+      - name: The command without make, before any output folder exists
+        run: |
+          sudo rm -rf output
+          docker compose up --build --exit-code-from app
+          ls -l output
+          test "$(grep -c ',OK,' output/pricing_results.csv)" = "30"
+          sudo chown -R "$(id -u):$(id -g)" output
       - name: Serve mode, every endpoint against the real database
         run: |
           docker compose -f docker-compose.yml -f docker-compose.serve.yml up -d --build
