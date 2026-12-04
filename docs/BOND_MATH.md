@@ -318,3 +318,68 @@ before settlement is used.
 The reader is strict: values are trimmed, quoted fields are refused, and a row with the wrong
 number of cells is refused. A bad row is reported as `file:line: reason` and skipped; the other
 rows still load. A missing file or missing column fails that file only. Enum values ignore case.
+
+## 16. Price elasticity of demand
+
+"Price elasticity of demand" is unusual for a pricing engine, so BondForge covers both readings:
+
+1. **Price sensitivity to yield** (bond math): duration, convexity, DV01 and yield elasticity
+   `E = -ModifiedDuration x yield` (section 10).
+2. **Investor demand elasticity** (economics): how the quantity investors bid for changes when the
+   price changes. This fits primary issuance and placement on a debt platform.
+
+The rest of this section is the second reading.
+
+**Elasticity** is the percentage change in quantity divided by the percentage change in price. A
+value of -20 means a 1% higher price cuts demand by about 20%. Bond prices move in small
+percentages, so large values are normal.
+
+**Log-log regression.** With `x = ln P` and `y = ln Q`, fit a straight line by least squares:
+
+```
+b = sum (x - xbar)(y - ybar) / sum (x - xbar)^2     (the elasticity)
+a = ybar - b x xbar
+R^2 = 1 - sum (y - a - b x)^2 / sum (y - ybar)^2
+```
+
+The model is `Q = e^a x P^b`, so b is the same at every price. R^2 close to 1 means the line
+explains the data well. If every quantity is equal, b = 0 and R^2 = 1.
+
+**Arc (midpoint) elasticity** between two neighbouring prices needs no model:
+
+```
+((Q2 - Q1) / ((Q1 + Q2) / 2)) / ((P2 - P1) / ((P1 + P2) / 2))
+```
+
+Example: price 99 to 101, quantity 1100 to 900: `(-200 / 1000) / (2 / 100) = -10`.
+
+**Predicted demand** at a price P: `Q = e^a x P^b = exp(a + b ln P)`.
+
+**Clearing price** for an issue of size S: the price at which predicted demand equals S,
+`P* = exp((ln S - a) / b)`. If b = 0 there is none. If P* is outside the observed prices, the
+result warns that it is an extrapolation.
+
+**Labels:** elastic if `|b| > 1`, inelastic if `|b| < 1`, unit elastic otherwise (judged on b
+rounded to 6 decimals). If `b > 0` there is a warning: investors normally buy less as the price
+rises, because a higher price means a lower yield.
+
+**Rules.** At least 3 points, all prices and quantities above 0, at least 2 different prices.
+Otherwise `INVALID_DEMAND_DATA`.
+
+**Yield view.** Each observed price can be turned into the bond's yield at that price, to show
+demand against yield.
+
+**Worked example 10.** Points taken from `Q = 1000 x P^-2.5` give `b = -2.5` (within 1e-12) and
+R^2 = 1. For that curve, size 31.25 clears at price 4, since `1000 / 4^2.5 = 31.25`.
+
+**Sample data results** (from the engine on `data/sample/demand.csv`; the sample data is
+fictional):
+
+| Bond | Elasticity b | R^2 | Issue size | Clearing price |
+|---|---|---|---|---|
+| GSEC-710-2034 | -20.137115 | 0.996441 | 5000 | 100.006705 |
+| CORP-ANN-365 | -20.112923 | 0.996567 | 600 | 102.099542 |
+| ZERO-2031 | -9.078107 | 0.996506 | 1100 | 75.604769 |
+
+**File.** `demand.csv`: `bond_id, price, quantity, [issue_size]`. The issue size is needed only for
+the clearing price, and may be written once per bond.

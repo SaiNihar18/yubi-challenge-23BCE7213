@@ -70,7 +70,11 @@ final class Fields {
         throw bad(column, text, "must be one of " + Arrays.toString(type.getEnumConstants()));
     }
 
+    static BondForgeException invalid(String message) {
+        return new BondForgeException(ErrorCode.INVALID_INPUT_FILE, message);
+    }
+
     private static BondForgeException bad(String column, String text, String problem) {
-        return new BondForgeException(ErrorCode.INVALID_INPUT_FILE, "column " + column + ": '" + text + "' " + problem);
+        return invalid("column " + column + ": '" + text + "' " + problem);
     }
 }

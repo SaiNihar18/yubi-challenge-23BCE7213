@@ -6,6 +6,7 @@ import com.bondforge.calendar.HolidayListCalendar;
 import com.bondforge.calendar.SettlementCalculator;
 import com.bondforge.curve.CurveSet;
 import com.bondforge.curve.YieldCurve;
+import com.bondforge.demand.DemandSeries;
 import com.bondforge.domain.BondTerms;
 import com.bondforge.domain.PricingResult;
 import com.bondforge.domain.Quote;
@@ -14,6 +15,7 @@ import com.bondforge.error.BondForgeException;
 import com.bondforge.error.ErrorCode;
 import com.bondforge.marketdata.BondLoader;
 import com.bondforge.marketdata.CurveLoader;
+import com.bondforge.marketdata.DemandLoader;
 import com.bondforge.marketdata.HolidayLoader;
 import com.bondforge.marketdata.LoadResult;
 import com.bondforge.marketdata.QuoteLoader;
@@ -29,7 +31,7 @@ public final class MarketDataFixture {
 
     /** Everything loaded from one data folder. */
     public record Loaded(LoadResult<BondTerms> bonds, LoadResult<Quote> quotes, LoadResult<YieldCurve> curves,
-            LoadResult<HolidayListCalendar> holidays) {
+            LoadResult<HolidayListCalendar> holidays, LoadResult<DemandSeries> demand) {
     }
 
     private MarketDataFixture() {
@@ -40,7 +42,8 @@ public final class MarketDataFixture {
                 BondLoader.load(folder.resolve("bonds.csv")),
                 QuoteLoader.load(folder.resolve("quotes.csv")),
                 CurveLoader.load(folder.resolve("curves.csv")),
-                HolidayLoader.load(folder.resolve("holidays.csv")));
+                HolidayLoader.load(folder.resolve("holidays.csv")),
+                DemandLoader.load(folder.resolve("demand.csv")));
     }
 
     /** Prices one quote. Any problem is thrown as a BondForgeException with its error code. */

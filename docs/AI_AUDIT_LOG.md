@@ -123,3 +123,16 @@ promised.
 Fix: `LoadResult` sorts its errors by line number (a stable sort) in its constructor, so every
 loader gets it for free.
 Lesson: When a class documents an ordering, enforce it in that class, not in each caller.
+
+### Entry 8
+Phase: 5 (demand elasticity)
+Tool: Claude Code (model Claude Sonnet 5.5)
+What the AI produced: The arc elasticity grouped prices in a `TreeMap<BigDecimal, ...>`, so two
+prices that are different decimals but the same `double` stayed separate.
+What was wrong: The midpoint formula then divided by a price change of 0 and produced NaN. The
+engine failed with `IllegalStateException` ("not a finite number") instead of a result.
+How it was found: Reviewing the code while writing the docs. A new test,
+`arcPricesEqualAsDoubles`, reproduced it before the fix.
+Root cause: The grouping used decimal equality while the formula used double arithmetic.
+Fix: The map compares prices by their double value, so such prices are averaged together.
+Lesson: Grouping and arithmetic must use the same idea of equality.

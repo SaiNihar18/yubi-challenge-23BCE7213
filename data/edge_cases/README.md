@@ -48,6 +48,17 @@ code. None may crash the run or produce a silent wrong number.
 | EDGE-PERCENT-RATE | rates 6.5 and 7.2 instead of decimals | rejected |
 | EDGE-ONE-POINT | a single point | rejected |
 
+## demand.csv
+
+| Rows | Series or line | Problem | Expected |
+|---|---|---|---|
+| 2 to 4 | EDGE-RISING | demand rises with price | analysed, with a warning |
+| 5 to 6 | EDGE-TWO-POINTS | only 2 points | INVALID_DEMAND_DATA |
+| 7 to 9 | EDGE-ONE-PRICE | all prices equal | INVALID_DEMAND_DATA |
+| 10 | EDGE-BAD | quantity -5 | load error |
+| 11 | EDGE-BAD | price `abc` | load error |
+| 13 | EDGE-BAD | issue size differs from line 12 | load error |
+
 ## holidays.csv
 
 The `date` column is missing, so the whole file is rejected with one error at line 1.

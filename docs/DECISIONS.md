@@ -178,3 +178,25 @@ error, never a silent false.
 
 ## D37. Sample ISINs are fictional
 Sample bonds use `XS0000000001` style ids, which are not real ISINs. All sample data is fictional.
+
+## D38. `demand.csv` has an optional `issue_size` column
+The plan's columns are `bond_id, price, quantity`, but a clearing price needs an issue size and the
+output file has a `clearing_price` column. An optional `issue_size` column carries it. It may be on
+any row of a bond; two different values are a load error. Without it, no clearing price is given.
+
+## D39. Arc elasticity averages bids at the same price
+The midpoint formula needs two different prices. Bids at one price are averaged first. "Same price"
+means the same `double`, so prices differing only beyond double precision cannot cause a division
+by zero.
+
+## D40. Extrapolated clearing price warns, it does not fail
+A clearing price outside the observed prices is still reported, with a warning that it is an
+extrapolation. Rising demand (b > 0) also only warns.
+
+## D41. Classification uses the rounded elasticity
+Elastic, inelastic and unit elastic are judged on b rounded to 6 decimals, the number the user
+sees. Otherwise `-1.0000000000000002` would be called elastic while showing `-1.000000`.
+
+## D42. Observations are sorted before use
+The fit sorts points by price, then quantity, so the order of rows in the file never changes any
+digit of the result.

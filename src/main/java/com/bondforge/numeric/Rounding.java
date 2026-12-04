@@ -15,6 +15,7 @@ import java.math.RoundingMode;
  *   <tr><td>durations, convexity, elasticity</td><td>6 decimals</td></tr>
  *   <tr><td>DV01</td><td>8 decimals</td></tr>
  *   <tr><td>z-spread in basis points</td><td>4 decimals</td></tr>
+ *   <tr><td>demand quantity</td><td>6 decimals</td></tr>
  * </table>
  *
  * <p>A double is converted with {@code new BigDecimal(double)}, which keeps its exact binary value,
@@ -27,8 +28,13 @@ public final class Rounding {
     public static final int RISK_SCALE = 6;
     public static final int DV01_SCALE = 8;
     public static final int SPREAD_BPS_SCALE = 4;
+    public static final int QUANTITY_SCALE = 6;
 
     private Rounding() {
+    }
+
+    public static BigDecimal quantity(double value) {
+        return toScale(value, QUANTITY_SCALE);
     }
 
     public static BigDecimal price(BigDecimal value) {
