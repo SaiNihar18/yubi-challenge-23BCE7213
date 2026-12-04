@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: bond-pricing-engine
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+# Every value can be overridden by an environment variable, for example APP_MODE or APP_DATA_DIR.
+app:
+  mode: serve
+  data-dir: data/sample
+  output-dir: output

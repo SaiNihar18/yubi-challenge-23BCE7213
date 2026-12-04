@@ -1,0 +1,19 @@
+# Build and run output
+target/
+output/
+*.log
+
+# Local only: reference documents, working rules and machine settings
+_reference/
+files/
+CLAUDE.md
+env.local.ps1
+.env
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
