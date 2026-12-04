@@ -107,3 +107,19 @@ below 1e-12. A new unit test, `flatFunctionNeedsXTolerance`, shows the problem o
 See DECISIONS D24.
 Lesson: Check convergence in the units of the answer. Random out-of-sample tests found what the
 hand-made examples could not.
+
+### Entry 7
+Phase: 4 (market data loaders)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: Loaders that collect errors in two passes: the CSV reader first reports
+malformed rows (quoted fields, wrong column count), then the loader adds errors for rows with bad
+values. `LoadResult` documented its errors as "in file order".
+What was wrong: The errors were not in file order. Line 7 and line 9 came before line 3, because
+each pass appended its own errors. A user fixing a file from top to bottom would be misled.
+How it was found: `EdgeCaseDataTest.bondErrors` expected the messages in line order and failed;
+every message was right, only the order was wrong.
+Root cause: Two producers wrote into one list, and nothing restored the order the documentation
+promised.
+Fix: `LoadResult` sorts its errors by line number (a stable sort) in its constructor, so every
+loader gets it for free.
+Lesson: When a class documents an ordering, enforce it in that class, not in each caller.

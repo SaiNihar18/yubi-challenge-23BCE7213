@@ -271,3 +271,50 @@ The tests check these formulas against finite differences: modified duration aga
 - **Actual/actual (basis 1):** Sheets measures against the coupon period length, like ACT/ACT ICMA.
 - **Business days:** Sheets ignores them. The engine adjusts payment dates, but does not use them
   for the yield price, so the results still match.
+
+## 13. Zero curve and curve pricing
+
+A **zero curve** gives, for each tenor (years from the curve date), the rate for money paid at
+that single time. Our rates are **continuously compounded** decimals.
+
+**Interpolation.** Between two points the rate is a straight line. Before the first point and
+after the last point it stays flat. Example with points (1y, 6%), (3y, 7%), (10y, 7.5%):
+`z(2) = 6.5%`, `z(0.25) = 6%`, `z(30) = 7.5%`. Linear zero rates are the simplest scheme that
+needs no extra assumptions. Flat ends avoid inventing a slope where there is no data.
+
+**Discount factor** at t years with a spread s: `DF(t) = exp(-(z(t) + s) x t)`.
+
+**Curve price:** `CurveDirty(s) = sum of CF_k x DF(t_k)` over the cash flows still owed to the
+buyer, with `t_k = days(settlement, payment date) / 365` (ACT/365F). Unlike the yield price, this
+uses the **adjusted** payment date, because the curve models when money really arrives. Example:
+with a flat 7% curve, a zero coupon paying 100 in t years is worth `100 x exp(-0.07 x t)`.
+
+**Z-spread:** the constant s added to the whole curve so that `CurveDirty(s)` equals the market
+dirty price. It is the extra return the market wants for this bond over the curve (credit and
+liquidity). It is solved with the same bracketed Newton solver as the yield, in
+`[-0.05, 1.0]` (-500 to 10,000 bps), using the derivative `dCurveDirty/ds = - sum of t_k x PV_k`.
+Reported in basis points with 4 decimals.
+
+**Every result records the curve name and date**, so the same inputs always give the same output.
+
+## 14. Market data checks
+
+A curve is refused (`INVALID_CURVE`) unless it has at least 2 points, tenors greater than 0 and
+strictly increasing, and every rate between -5% and 50%. A rate of `7` instead of `0.07` is caught.
+
+A curve is **stale** (`STALE_CURVE`) if it is dated after settlement (future data) or more than
+5 days (config) before settlement. When several curves share a name, the latest one dated on or
+before settlement is used.
+
+## 15. Input files
+
+| File | Columns (any order; optional in brackets) |
+|---|---|
+| `bonds.csv` | `bond_id, face_value, coupon_rate, frequency, day_count, issue_date, maturity_date, business_day_convention, calendar_id, [isin], [first_coupon_date], [end_of_month = false], [settlement_lag_days = 1]` |
+| `quotes.csv` | `quote_id, bond_id, trade_date, quote_type (CLEAN_PRICE or YIELD), value, [curve_name]` |
+| `curves.csv` | `curve_name, curve_date, tenor_years, zero_rate` (one row per point) |
+| `holidays.csv` | `calendar_id, date, [description]` |
+
+The reader is strict: values are trimmed, quoted fields are refused, and a row with the wrong
+number of cells is refused. A bad row is reported as `file:line: reason` and skipped; the other
+rows still load. A missing file or missing column fails that file only. Enum values ignore case.

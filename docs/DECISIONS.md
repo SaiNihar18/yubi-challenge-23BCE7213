@@ -139,3 +139,42 @@ round. Scaling a rounded per-100 value would multiply its rounding error by the 
 ## D28. The engine version is passed in
 The core engine cannot read Maven build information without Spring. `PricingConfig` carries the
 version string; the Spring layer will fill it from the build.
+
+## D29. Curve pricing uses the same cash flows as the yield price
+The cash flows are those with `accrualEnd > settlement`, the same set the accrued interest assumes.
+If a payment date falls on or before settlement (possible with PRECEDING), its time is 0 and it is
+not discounted, instead of using a negative time.
+
+## D30. Which curve a quote uses
+The latest curve with that name dated on or before settlement. A curve dated after settlement is
+never used (future data). Unknown name: NOT_FOUND. Only future-dated curves: STALE_CURVE. The chosen
+curve must also be at most `maxCurveAgeDays` (default 5) old.
+
+## D31. Z-spread out of range uses YIELD_OUT_OF_RANGE
+The error code list has no separate code for spreads. A spread is an extra yield over the curve, so
+the yield code with a clear message ("needs a z-spread outside [-500, 10000] bps") fits best.
+
+## D32. What the curve part of a result means
+`curveDirtyPrice` is the price off the curve with zero spread. `zSpreadBps` is the spread that
+reproduces the result's dirty price: solved for a yield or price quote, or the given spread for a
+curve price. So every result with a curve answers "rich or cheap against the curve, and by how much".
+
+## D33. Curve rows can come in any order
+The loader sorts each curve's points by tenor before validating. A duplicate tenor is still caught,
+because the validator requires strictly increasing tenors.
+
+## D34. An unknown calendar id is an error
+A bond whose `calendar_id` is not loaded fails with NOT_FOUND. Falling back to weekends only would
+silently move payment and settlement dates.
+
+## D35. Load errors never stop the run
+A bad row is skipped and reported as `file:line: reason`. A file-level problem (missing file or
+column) is one error at line 1 and that file loads nothing. Errors are sorted by line number.
+
+## D36. Bond file defaults and spelling
+`settlement_lag_days` defaults to 1 (T+1) and `end_of_month` to false when empty or absent. Enum
+values ignore case (`semi_annual` works). Booleans must be `true` or `false`; anything else is an
+error, never a silent false.
+
+## D37. Sample ISINs are fictional
+Sample bonds use `XS0000000001` style ids, which are not real ISINs. All sample data is fictional.

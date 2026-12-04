@@ -1,0 +1,13 @@
+calendar_id,date,description
+IN-SAMPLE,2026-12-25,Fictional sample holiday
+IN-SAMPLE,2027-01-26,Fictional sample holiday
+IN-SAMPLE,2027-03-22,Fictional sample holiday
+IN-SAMPLE,2027-08-16,Fictional sample holiday
+IN-SAMPLE,2027-10-01,Fictional sample holiday
+IN-SAMPLE,2027-12-24,Fictional sample holiday
+IN-SAMPLE,2028-01-26,Fictional sample holiday
+IN-SAMPLE,2028-08-15,Fictional sample holiday
+IN-SAMPLE,2028-10-02,Fictional sample holiday
+IN-SAMPLE,2029-01-26,Fictional sample holiday
+IN-SAMPLE,2029-10-02,Fictional sample holiday (HOLIDAY-MAT-2029 matures today)
+IN-SAMPLE,2030-01-28,Fictional sample holiday

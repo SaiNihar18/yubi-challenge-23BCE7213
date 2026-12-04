@@ -24,6 +24,7 @@ import java.time.LocalDate;
  * @param dv01             price change per 100 face for a 1 basis point yield move, 8 decimals
  * @param yieldElasticity  percentage price change per percentage yield change, 6 decimals
  * @param solverIterations yield solver steps; 0 when the yield was given
+ * @param curve            curve used and z-spread, or null when no curve was used
  * @param engineVersion    version of the engine that produced the result
  */
 public record PricingResult(
@@ -42,5 +43,6 @@ public record PricingResult(
         BigDecimal dv01,
         BigDecimal yieldElasticity,
         int solverIterations,
+        CurveAnalysis curve,
         String engineVersion) {
 }
