@@ -1,16 +1,10 @@
 package com.bondforge.batch;
 
-import com.bondforge.calendar.HolidayCalendar;
-import com.bondforge.calendar.SettlementCalculator;
-import com.bondforge.curve.YieldCurve;
 import com.bondforge.domain.BondTerms;
-import com.bondforge.domain.PricingResult;
 import com.bondforge.domain.Schedule;
 import com.bondforge.error.BondForgeException;
 import com.bondforge.error.ErrorCode;
 import com.bondforge.pricing.PricingEngine;
-import com.bondforge.schedule.ScheduleGenerator;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -55,13 +49,18 @@ public final class BatchPricingService {
         this.config = Objects.requireNonNull(config, "config");
     }
 
+    /** Refuses a batch over the size limit with BATCH_TOO_LARGE. Call before loading its data. */
+    public void requireWithinLimit(int size) {
+        if (size > config.maxBatchSize()) {
+            throw new BondForgeException(ErrorCode.BATCH_TOO_LARGE, "batch has " + size
+                    + " items; the limit is " + config.maxBatchSize());
+        }
+    }
+
     public BatchResult priceAll(List<PricingRequest> requests, MarketContext market) {
         Objects.requireNonNull(requests, "requests");
         Objects.requireNonNull(market, "market");
-        if (requests.size() > config.maxBatchSize()) {
-            throw new BondForgeException(ErrorCode.BATCH_TOO_LARGE, "batch has " + requests.size()
-                    + " items; the limit is " + config.maxBatchSize());
-        }
+        requireWithinLimit(requests.size());
         if (executor.isShutdown()) {
             throw new IllegalStateException("the pricing thread pool has been shut down");
         }
@@ -99,18 +98,8 @@ public final class BatchPricingService {
     /** Prices one item. Every exception becomes an error entry for this item only. */
     BatchItemResult priceOne(int index, PricingRequest request, MarketContext market, Map<BondTerms, Schedule> schedules) {
         try {
-            BondTerms bond = market.bondFor(request);
-            HolidayCalendar calendar = market.calendars().get(bond.calendarId());
-            LocalDate settlement = request.settlementDate() != null ? request.settlementDate()
-                    : SettlementCalculator.addBusinessDays(request.tradeDate(), bond.settlementLagDays(), calendar);
-            Schedule schedule = schedules.computeIfAbsent(bond, terms -> ScheduleGenerator.generate(terms, calendar));
-            YieldCurve curve = request.curveName() == null ? null
-                    : market.curves().forSettlement(request.curveName(), settlement);
-            PricingResult result = switch (request.type()) {
-                case YIELD -> engine.priceFromYield(schedule, settlement, request.value().doubleValue(), curve);
-                case CLEAN_PRICE -> engine.priceFromCleanPrice(schedule, settlement, request.value(), curve);
-            };
-            return BatchItemResult.success(index, request.requestId(), result);
+            return BatchItemResult.success(index, request.requestId(),
+                    ItemPricer.price(engine, request, market, schedules));
         } catch (BondForgeException e) {
             return BatchItemResult.failure(index, request.requestId(), e.code(), e.getMessage());
         } catch (RuntimeException e) {

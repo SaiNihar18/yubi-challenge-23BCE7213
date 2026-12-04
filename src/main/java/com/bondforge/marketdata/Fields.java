@@ -2,6 +2,7 @@ package com.bondforge.marketdata;
 
 import com.bondforge.error.BondForgeException;
 import com.bondforge.error.ErrorCode;
+import com.bondforge.numeric.NumberLimits;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -17,11 +18,16 @@ final class Fields {
     }
 
     static BigDecimal decimal(String column, String text) {
+        BigDecimal value;
         try {
-            return new BigDecimal(text);
+            value = new BigDecimal(text);
         } catch (NumberFormatException e) {
             throw bad(column, text, "is not a number");
         }
+        if (!NumberLimits.isWithinRange(value)) {
+            throw bad(column, text, "is out of range");
+        }
+        return value;
     }
 
     static int integer(String column, String text) {
@@ -32,12 +38,9 @@ final class Fields {
         }
     }
 
+    /** A double. Always finite, because {@link #decimal} bounds the size. */
     static double number(String column, String text) {
-        double value = decimal(column, text).doubleValue();
-        if (!Double.isFinite(value)) {
-            throw bad(column, text, "is too large");
-        }
-        return value;
+        return decimal(column, text).doubleValue();
     }
 
     /** ISO date, for example 2026-12-04. */

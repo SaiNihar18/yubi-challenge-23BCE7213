@@ -155,3 +155,18 @@ YIELD_OUT_OF_RANGE and a clear message. Invariants 3 to 5 are checked only where
 the test checks the refusal otherwise. See DECISIONS D49.
 Lesson: Large random tests find day count corners that hand-made examples miss. A solver must
 check that the problem has a unique answer before it reports one.
+
+### Entry 10
+Phase: 8 (input handling)
+Tool: Claude Code (model Claude Sonnet 5.5)
+What the AI produced: In Phase 4, the CSV reader parsed numbers with `new BigDecimal(text)` and
+accepted any size.
+What was wrong: `1e999999999` loaded as a face value or price. It is a few bytes of text, but
+writing it out or adding it to another number needs about a gigabyte, so one bad row could crash a
+run with OutOfMemoryError.
+How it was found: A review of untrusted input before writing the API. The test
+`CsvReaderTest.absurdExponents` confirmed the loader accepted it.
+Root cause: Parsing was checked for "is it a number" but not "is it a sensible number".
+Fix: `NumberLimits` allows at most 30 digits before and after the point, used by the CSV reader.
+The API uses `@Digits` with the same limits. See DECISIONS D63.
+Lesson: Validate the size of untrusted numbers, not only their syntax.

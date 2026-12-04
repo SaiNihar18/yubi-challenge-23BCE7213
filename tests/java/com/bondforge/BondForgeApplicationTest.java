@@ -65,6 +65,12 @@ class BondForgeApplicationTest {
     }
 
     @Test
+    @DisplayName("The OpenAPI page is available")
+    void apiDocs() {
+        assertThat(http.getForEntity("/v3/api-docs", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
+    }
+
+    @Test
     @DisplayName("Health endpoint reports UP")
     void healthEndpointIsUp() {
         ResponseEntity<String> response = http.getForEntity("/actuator/health", String.class);

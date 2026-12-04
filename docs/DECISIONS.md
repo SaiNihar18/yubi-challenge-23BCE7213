@@ -283,3 +283,31 @@ One query for bond ids and one for curve names, instead of one query per item.
 ## D58. Inline bonds in a batch are not stored
 A batch may carry bond terms inline. They are priced and the results are stored, but the terms are
 not added to the `bond` table. The request hash covers them.
+
+## D59. Error codes INVALID_REQUEST and DATABASE_UNAVAILABLE, and their statuses
+The plan's list has no code for a malformed request or a database outage. `INVALID_REQUEST` (400)
+covers bad JSON, unknown fields and field validation. `DATABASE_UNAVAILABLE` is 503. Besides the
+plan's mappings: INVALID_BOND_TERMS, INVALID_SETTLEMENT, INVALID_PRICE, INVALID_DEMAND_DATA are 400.
+
+## D60. Unknown JSON fields are rejected
+`fail-on-unknown-properties` is on. A typo such as `cuponRate` is an error, never silently ignored.
+
+## D61. Exactly one of bondId or bond, and of tradeDate or settlementDate
+A pricing request naming both would be ambiguous. The plan allows an explicit settlement date
+"instead" of the trade date, so exactly one of the two is required.
+
+## D62. An invalid item structure fails the whole batch; bad data fails only its item
+A missing field, both yield and price, or invalid inline bond terms give 400 for the whole request,
+naming the item. A stored bond that does not exist, an impossible price or a stale curve is an error
+on that item only; the rest of the batch is priced and stored.
+
+## D63. Numbers from outside are limited to 30 digits on each side of the point
+`@Digits` on the API and `NumberLimits` in the CSV reader. Without it, `1e999999999` is accepted
+and later needs about a gigabyte of memory.
+
+## D64. springdoc 2.8.17
+The 2.8 line is built for Spring Boot 3.5. The 3.x line targets Boot 4.
+
+## D65. One item pricer for batch and single requests
+`ItemPricer` resolves bond, calendar, settlement, schedule and curve for both paths, so the single
+endpoint and the batch endpoint cannot give different numbers for the same input.

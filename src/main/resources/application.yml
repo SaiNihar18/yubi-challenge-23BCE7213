@@ -7,8 +7,19 @@ spring:
     username: bondforge
     password: bondforge
 
+  jackson:
+    generator:
+      write-bigdecimal-as-plain: true     # 0.00000100, never 1E-6
+    deserialization:
+      fail-on-unknown-properties: true    # a typo like "yeild" is an error, not ignored
+      fail-on-null-for-primitives: true
+
 server:
   port: 8080
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
 
 management:
   endpoints:

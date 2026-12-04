@@ -4,13 +4,8 @@ import com.bondforge.batch.BatchPricingService;
 import com.bondforge.batch.BatchResult;
 import com.bondforge.batch.MarketContext;
 import com.bondforge.batch.PricingRequest;
-import com.bondforge.calendar.CalendarRegistry;
-import com.bondforge.curve.CurveSet;
-import com.bondforge.domain.BondTerms;
 import com.bondforge.error.BondForgeException;
 import com.bondforge.error.ErrorCode;
-import com.bondforge.persistence.BondRepository;
-import com.bondforge.persistence.CurveRepository;
 import com.bondforge.persistence.NewRun;
 import com.bondforge.persistence.PricingRun;
 import com.bondforge.persistence.PricingRunRepository;
@@ -21,10 +16,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -45,24 +38,21 @@ public class BatchRunService {
 
     private final BatchPricingService pricing;
     private final PricingEngine engine;
-    private final CalendarRegistry calendars;
-    private final BondRepository bonds;
-    private final CurveRepository curves;
+    private final MarketLoader markets;
     private final PricingRunRepository runs;
 
-    public BatchRunService(BatchPricingService pricing, PricingEngine engine, CalendarRegistry calendars,
-            BondRepository bonds, CurveRepository curves, PricingRunRepository runs) {
+    public BatchRunService(BatchPricingService pricing, PricingEngine engine, MarketLoader markets,
+            PricingRunRepository runs) {
         this.pricing = pricing;
         this.engine = engine;
-        this.calendars = calendars;
-        this.bonds = bonds;
-        this.curves = curves;
+        this.markets = markets;
         this.runs = runs;
     }
 
     /** @param idempotencyKey optional caller key, at most 64 characters, null for none */
     public StoredRun price(String idempotencyKey, List<PricingRequest> requests) {
         checkKey(idempotencyKey);
+        pricing.requireWithinLimit(requests.size());
         String hash = hash(requests);
         Optional<StoredRun> earlier = findByKey(idempotencyKey, hash);
         if (earlier.isPresent()) {
@@ -114,14 +104,10 @@ public class BatchRunService {
         return new StoredRun(run, runs.findResults(runId), replayed);
     }
 
-    /** Loads only the bonds and curves the requests mention, with one query each. */
     private MarketContext marketFor(List<PricingRequest> requests) {
-        Map<String, BondTerms> known = bonds.findByIds(requests.stream()
-                        .map(PricingRequest::bondId).filter(Objects::nonNull).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(BondTerms::bondId, Function.identity()));
-        CurveSet curveSet = new CurveSet(curves.findByNames(requests.stream()
-                .map(PricingRequest::curveName).filter(Objects::nonNull).collect(Collectors.toSet())));
-        return new MarketContext(known, calendars, curveSet);
+        return markets.load(
+                requests.stream().map(PricingRequest::bondId).filter(Objects::nonNull).collect(Collectors.toSet()),
+                requests.stream().map(PricingRequest::curveName).filter(Objects::nonNull).collect(Collectors.toSet()));
     }
 
     private NewRun newRun(String key, String hash, BatchResult result) {

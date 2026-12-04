@@ -28,6 +28,9 @@ The application needs PostgreSQL 16. By default it connects to
 
 Health check: http://localhost:8080/actuator/health
 
+Interactive API (Swagger UI): http://localhost:8080/swagger-ui.html. All endpoints are under
+`/api/v1`. The price, yield and demand examples there work without any stored data.
+
 ## Database tests
 
 They run when Docker is available, or against an existing server given by `BONDFORGE_TEST_DB_URL`,

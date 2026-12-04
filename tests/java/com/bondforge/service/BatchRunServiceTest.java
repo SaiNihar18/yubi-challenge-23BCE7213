@@ -60,7 +60,8 @@ class BatchRunServiceTest {
     @BeforeEach
     void setUp() {
         BatchPricingService batch = new BatchPricingService(Pricing.ENGINE, executor, BatchConfig.defaults());
-        service = new BatchRunService(batch, Pricing.ENGINE, CalendarRegistry.of(List.of()), bonds, curves, runs);
+        service = new BatchRunService(batch, Pricing.ENGINE,
+                new MarketLoader(bonds, curves, CalendarRegistry.of(List.of())), runs);
         when(bonds.findByIds(anyCollection())).thenReturn(List.of(aBond().bondId("B1").build()));
         when(curves.findByNames(anyCollection())).thenReturn(List.of());
         when(runs.findResults(anyLong())).thenReturn(List.of());

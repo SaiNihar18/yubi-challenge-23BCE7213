@@ -107,11 +107,24 @@ class CsvReaderTest {
     }
 
     @Test
+    @DisplayName("Absurd exponents are rejected when read, before they can exhaust memory in later arithmetic")
+    void absurdExponents() {
+        for (String text : new String[] {"1e999999999", "1e-999999999", "1e101", "0." + "1".repeat(120)}) {
+            assertThatThrownBy(() -> Fields.decimal("face_value", text))
+                    .as(text.length() > 20 ? "120 decimals" : text)
+                    .isInstanceOf(BondForgeException.class)
+                    .hasMessageContaining("out of range");
+        }
+        assertThat(Fields.decimal("face_value", "1000000000000.123456")).isNotNull();
+        assertThat(Fields.decimal("value", "1e-12")).isNotNull();
+    }
+
+    @Test
     @DisplayName("Typed fields reject bad booleans and whole numbers")
     void typedFields() {
         assertThatThrownBy(() -> Fields.bool("end_of_month", "yes")).hasMessageContaining("must be true or false");
         assertThatThrownBy(() -> Fields.integer("settlement_lag_days", "1.5")).hasMessageContaining("whole number");
-        assertThatThrownBy(() -> Fields.number("tenor_years", "1e999")).hasMessageContaining("too large");
+        assertThatThrownBy(() -> Fields.number("tenor_years", "1e999")).hasMessageContaining("out of range");
         assertThat(Fields.bool("x", "TRUE")).isTrue();
     }
 

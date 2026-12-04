@@ -34,5 +34,9 @@ public enum ErrorCode {
     /** A batch item was not priced because the batch reached its time limit. */
     BATCH_TIMED_OUT,
     /** An unexpected failure inside the engine, kept to one batch item. Always a bug to report. */
-    INTERNAL_ERROR
+    INTERNAL_ERROR,
+    /** An API request is malformed: missing or wrong fields, bad JSON, unknown names. */
+    INVALID_REQUEST,
+    /** The database could not be reached or rejected an operation. */
+    DATABASE_UNAVAILABLE
 }
