@@ -1,8 +1,30 @@
 # AI Assistance Audit Log
 
-Tools used: Claude Code.
+## Tools used
 
-Only real problems found in AI-written code are recorded here.
+- **Claude Code** (Anthropic's coding agent, run from VS Code) with the models **Claude Opus 5.5**
+  (phases with the hardest logic: day counts, schedules, pricing, curves, concurrency, docs) and
+  **Claude Sonnet 5.5** (setup, demand, storage, API, Docker, benchmarks).
+- The work followed a written build plan, one phase at a time, with a review and a commit after
+  each phase. GitHub Actions ran the database and Docker checks that could not run on the laptop.
+
+Only real problems found in AI-written code are recorded here. None is invented.
+
+## Summary
+
+| # | Phase | Problem | Found by |
+|---|---|---|---|
+| 1 | 0 | One Maven plugin left unpinned | Enforcer rule on first build |
+| 2 | 1 | Wrong claim that 30/360 half years are always exactly 0.5 | Hand check of a test value |
+| 3 | 3 | `Math.min` in core code, against the StrictMath rule | New architecture test |
+| 4 | 3 | Face amounts scaled from rounded prices (off by 0.003 on 1,000,000) | Hand-computed test value |
+| 5 | 3 | Overflow surfaced as a raw exception instead of an error code | Edge case test |
+| 6 | 3 | Solver stop rule allowed 2e-10 yield error near maturity | Random round-trip invariant |
+| 7 | 4 | Load errors not in line order | Edge data test |
+| 8 | 5 | Arc elasticity divided by zero for near-equal prices | Code review, then a test |
+| 9 | 6 | Solver returned -50% silently when price cannot depend on yield | 10,000-bond stress test |
+| 10 | 8 | Huge numbers like `1e999999999` accepted from files | Input review, then a test |
+| 11 | 10 | Benchmark thread counts not exact (caller-runs) | Impossible-looking speedup |
 
 ## Entry template
 
