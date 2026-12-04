@@ -170,3 +170,17 @@ Root cause: Parsing was checked for "is it a number" but not "is it a sensible n
 Fix: `NumberLimits` allows at most 30 digits before and after the point, used by the CSV reader.
 The API uses `@Digits` with the same limits. See DECISIONS D63.
 Lesson: Validate the size of untrusted numbers, not only their syntax.
+
+### Entry 11
+Phase: 10 (benchmarks), also affecting a Phase 6 test
+Tool: Claude Code (models Claude Sonnet 5.5 and Claude Opus 5.5)
+What the AI produced: A throughput benchmark with a thread pool of N threads and a queue of 64, and
+earlier a determinism test built the same way with a queue of 16.
+What was wrong: The pool uses `CallerRunsPolicy`. With 391 chunks and a queue of 64, the submitting
+thread also priced chunks, so the "1 thread" row used up to 2 threads. The first results showed
+2 threads slower than 1 (speedup 0.90).
+How it was found: The impossible-looking speedup in the first `benchmarks/RESULTS.md`.
+Root cause: Back-pressure design was forgotten when using the pool to measure thread counts.
+Fix: The benchmark and the determinism test size the queue to hold every chunk. The second run
+showed speedup rising with threads. See DECISIONS D73.
+Lesson: When a result looks wrong, check the measurement before blaming the machine.

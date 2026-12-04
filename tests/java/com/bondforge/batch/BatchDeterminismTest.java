@@ -35,7 +35,8 @@ class BatchDeterminismTest {
 
     /** Prices the batch and turns every item into its full text form, which shows every digit. */
     private static List<String> run(int threads, List<PricingRequest> requests, MarketContext market) {
-        try (ExecutorService executor = PricingExecutors.create(threads, 16)) {
+        // The queue holds every chunk (5,000 / 3), so exactly this many threads do the pricing.
+        try (ExecutorService executor = PricingExecutors.create(threads, 2_000)) {
             // A small chunk size makes the threads interleave as much as possible.
             BatchPricingService service = new BatchPricingService(Pricing.ENGINE, executor,
                     new BatchConfig(3, 50_000, Duration.ofSeconds(60)));

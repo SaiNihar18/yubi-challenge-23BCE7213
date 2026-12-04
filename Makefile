@@ -26,9 +26,10 @@ serve:
 test:
 	./mvnw -B verify
 
-# Benchmark tests only (added in Phase 10).
+# Benchmark tests only. Writes benchmarks/RESULTS.md. The coverage agent is off so it does not
+# slow the code being measured.
 bench:
-	./mvnw -B test -Dgroups=benchmark -DexcludedGroups=none
+	./mvnw -B test -Dgroups=benchmark -DexcludedGroups=none -Djacoco.skip=true
 
 clean:
 	$(COMPOSE) down -v

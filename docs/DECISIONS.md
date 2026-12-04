@@ -342,3 +342,15 @@ where 8080 is busy, so it is in `docker-compose.serve.yml`.
 
 ## D72. Large inputs are split into several batches
 Above the batch size limit (50,000) the evaluation prices in several batches, each stored as one run.
+
+## D73. Benchmark queue holds every chunk
+The pool's caller-runs rule makes the submitting thread price chunks when the queue is full. In a
+benchmark by thread count that adds an uncounted thread, so the benchmark and the determinism test
+size the queue to hold every chunk. The application keeps the bounded queue of 64.
+
+## D74. Benchmarks run without the coverage agent
+`make bench` passes `-Djacoco.skip=true`. The agent adds work to the code being measured.
+
+## D75. Benchmark batch above the default limit
+The plan asks for 100,000 items, above the default batch limit of 50,000. The benchmark sets its
+own limit. The application default is unchanged.
