@@ -23,8 +23,9 @@ import java.time.LocalDate;
  * @param frequency             coupons per year
  * @param dayCount              day count convention for coupons and accrued interest
  * @param issueDate             date interest starts to accrue
- * @param maturityDate          date the principal is repaid, after the issue date
- * @param firstCouponDate       optional first coupon date for an irregular first period, null when absent
+ * @param maturityDate          date the principal is repaid, after the issue date, at most 100 years later
+ * @param firstCouponDate       optional first coupon date for an irregular first period, null when absent;
+ *                              must be a coupon date counted back from maturity
  * @param businessDayConvention how payment dates move off holidays
  * @param calendarId            holiday calendar used for payment and settlement dates
  * @param endOfMonth            true if coupon dates stick to month ends when maturity is a month end
@@ -49,6 +50,8 @@ public record BondTerms(
     public static final int MAX_ISIN_LENGTH = 12;
     public static final int MAX_CALENDAR_ID_LENGTH = 32;
     public static final int MAX_SETTLEMENT_LAG_DAYS = 5;
+    /** Longest allowed term. Century bonds exist; longer terms would only make huge schedules. */
+    public static final int MAX_TERM_YEARS = 100;
 
     public BondTerms {
         requireText(bondId, "bondId", MAX_BOND_ID_LENGTH);
@@ -66,6 +69,9 @@ public record BondTerms(
         couponRate = couponRate.stripTrailingZeros();
         checkAmounts(faceValue, couponRate);
         checkDates(issueDate, maturityDate, firstCouponDate);
+        if (firstCouponDate != null) {
+            checkFirstCouponOnCycle(firstCouponDate, maturityDate, frequency, endOfMonth);
+        }
         check(settlementLagDays >= 0 && settlementLagDays <= MAX_SETTLEMENT_LAG_DAYS,
                 "settlementLagDays must be from 0 to " + MAX_SETTLEMENT_LAG_DAYS + ", got " + settlementLagDays);
     }
@@ -87,10 +93,31 @@ public record BondTerms(
         requirePresent(maturityDate, "maturityDate");
         check(maturityDate.isAfter(issueDate),
                 "maturityDate " + maturityDate + " must be after issueDate " + issueDate);
+        check(!maturityDate.isAfter(issueDate.plusYears(MAX_TERM_YEARS)),
+                "maturityDate " + maturityDate + " is more than " + MAX_TERM_YEARS + " years after issueDate " + issueDate);
         if (firstCouponDate != null) {
             check(firstCouponDate.isAfter(issueDate) && !firstCouponDate.isAfter(maturityDate),
                     "firstCouponDate " + firstCouponDate + " must be after issueDate " + issueDate
                             + " and on or before maturityDate " + maturityDate);
+        }
+    }
+
+    /**
+     * Coupon dates are counted backward from maturity, so the first coupon date must be one of
+     * those dates. Otherwise the regular periods could not end exactly on it.
+     */
+    private static void checkFirstCouponOnCycle(
+            LocalDate firstCouponDate, LocalDate maturityDate, Frequency frequency, boolean endOfMonth) {
+        int periods = 0;
+        LocalDate cycleDate = maturityDate;
+        while (cycleDate.isAfter(firstCouponDate)) {
+            periods++;
+            cycleDate = frequency.periodsBefore(maturityDate, periods, endOfMonth);
+        }
+        if (!cycleDate.equals(firstCouponDate)) {
+            LocalDate later = frequency.periodsBefore(maturityDate, periods - 1, endOfMonth);
+            throw new BondForgeException(ErrorCode.INVALID_BOND_TERMS, "firstCouponDate " + firstCouponDate + " is not a coupon date counted back from maturity "
+                    + maturityDate + "; the nearest coupon dates are " + cycleDate + " and " + later);
         }
     }
 

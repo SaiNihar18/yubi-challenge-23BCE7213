@@ -1,6 +1,7 @@
 package com.bondforge.daycount;
 
 import com.bondforge.domain.DayCountConvention;
+import com.bondforge.domain.ReferencePeriod;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 

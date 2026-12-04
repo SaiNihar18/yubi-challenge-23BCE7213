@@ -56,8 +56,33 @@ class BondTermsTest {
         aBond().settlementLagDays(5).build();
         aBond().bondId("X".repeat(32)).build();
         aBond().firstCouponDate(MATURITY).build();
-        aBond().firstCouponDate(ISSUE.plusDays(1)).build();
+        aBond().issueDate(LocalDate.of(2026, 7, 14)).firstCouponDate(LocalDate.of(2026, 7, 15)).build();
         aBond().maturityDate(ISSUE.plusDays(1)).build();
+        aBond().maturityDate(ISSUE.plusYears(100)).build();
+    }
+
+    @Test
+    @DisplayName("Term longer than 100 years is rejected")
+    void termTooLong() {
+        assertRejected(aBond().maturityDate(ISSUE.plusYears(100).plusDays(1)), "more than 100 years");
+    }
+
+    @Test
+    @DisplayName("First coupon date must be a coupon date counted back from maturity")
+    void firstCouponOnCycle() {
+        assertRejected(aBond().firstCouponDate(LocalDate.of(2026, 8, 1)),
+                "nearest coupon dates are 2026-07-15 and 2027-01-15");
+        aBond().firstCouponDate(LocalDate.of(2027, 1, 15)).build();
+    }
+
+    @Test
+    @DisplayName("With the EOM rule the first coupon date must be a month end too")
+    void firstCouponOnCycleWithEndOfMonth() {
+        BondTermsBuilder monthEndBond = aBond().issueDate(LocalDate.of(2027, 12, 1))
+                .maturityDate(LocalDate.of(2030, 8, 31)).endOfMonth(true);
+
+        monthEndBond.firstCouponDate(LocalDate.of(2028, 2, 29)).build();
+        assertRejected(monthEndBond.firstCouponDate(LocalDate.of(2028, 2, 28)), "firstCouponDate");
     }
 
     @Test

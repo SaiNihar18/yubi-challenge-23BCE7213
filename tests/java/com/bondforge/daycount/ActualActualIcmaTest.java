@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bondforge.domain.DayCountConvention;
+import com.bondforge.domain.ReferencePeriod;
 import com.bondforge.domain.Frequency;
 import java.math.BigDecimal;
 import java.math.MathContext;

@@ -64,3 +64,34 @@ non-business day rolls forward (FOLLOWING), as the plan says.
 ## D13. Length limits on optional text fields
 `isin` is at most 12 characters and `calendarId` at most 32, to match the database columns in
 Phase 7. Without this, a value could pass validation and then fail on insert.
+
+## D14. The reference period of a regular coupon is the coupon period itself
+The plan says `refStart = refEnd minus m months`. For a regular period that can drift. With
+maturity 30 Aug (no EOM rule), the period ending 28 Feb 2029 really starts on 30 Aug 2028, but
+28 Feb minus 6 months is 28 Aug 2028. ACT/ACT ICMA would then divide by 184 days instead of 182,
+and the "regular coupon is exactly rate / f" rule would break. So a regular period uses its real
+start and end. Only a stub uses a notional period, which is counted from maturity like every
+other date (`Frequency.periodsBefore`).
+
+## D15. The first coupon date must be on the maturity cycle
+Coupon dates are counted back from maturity. If the first coupon date is not one of those dates,
+the regular periods cannot end exactly on it. Such a bond is rejected with a message naming the
+two nearest valid dates. Irregular last periods are not supported.
+
+## D16. Bond term is at most 100 years
+Century bonds exist. A longer term would only let a bad input create a huge schedule
+(a 1,000-year monthly bond has 12,000 periods).
+
+## D17. `ReferencePeriod` lives in `domain`
+Each `CashFlow` (in `domain`) carries its reference period. `daycount` already depends on
+`domain`, so keeping `ReferencePeriod` in `daycount` would make the two packages depend on each
+other.
+
+## D18. Cash flow amounts are per 100 face
+Pricing works per 100 face, so the schedule stores amounts that way.
+`Schedule.forFace(amount)` gives the amount for the real face value
+(`amount x face / 100`, exact in `BigDecimal`).
+
+## D19. The schedule generator takes a calendar object
+`ScheduleGenerator.generate(terms, calendar)` gets the calendar from its caller. The caller looks
+up `terms.calendarId()`. This keeps the generator free of any registry or file loading.

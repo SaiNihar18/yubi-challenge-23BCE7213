@@ -111,7 +111,56 @@ an official exchange calendar.
 Example (plan example 8): 31 Jan 2026 is a Saturday. FOLLOWING gives Monday 2 Feb.
 MODIFIED_FOLLOWING would leave January, so it moves back to Friday 30 Jan.
 
-**Settlement** is the trade date plus `settlementLagDays` business days (T+1 by default, as in India).
+**Settlement** (see section 6 for how settlement picks a period) is the trade date plus `settlementLagDays` business days (T+1 by default, as in India).
 Each step goes to the next business day after the previous one. Example (plan example 9): a trade
 on Friday 4 Dec 2026 settles on Monday 7 Dec 2026. With a lag of 0, a trade on a non-business day
 settles on the next business day.
+
+## 6. Cash flow schedule
+
+A schedule is the list of coupon periods from issue to maturity. Let `m = 12 / f` months.
+
+**Step 1. Coupon dates, counted back from maturity.** The k-th date is `maturity minus k x m months`,
+always computed from maturity in one step (section 4). We keep dates while they are after the issue
+date and, if a first coupon date is given, not before it.
+
+**Step 2. The first period.** It runs from the issue date to the first coupon date. One regular
+period before the first coupon date is the *notional start*.
+- Notional start equals the issue date: a regular period.
+- Notional start before the issue date: a **short stub** (less than one period).
+- With a first coupon date further away: a **long stub** (more than one period).
+
+A first coupon date must be one of the dates from step 1, otherwise the bond is rejected. This is
+what lets every regular period end exactly on a cycle date.
+
+**Step 3. Each period stores:**
+
+| Field | Meaning |
+|---|---|
+| `accrualStart`, `accrualEnd` | interest accrues between these, **unadjusted** |
+| `reference` | regular period for ACT/ACT ICMA: the period itself, or the notional period for a stub |
+| `paymentDate` | `accrualEnd` moved by the business day convention |
+| `coupon` | `100 x couponRate x yearFraction(accrualStart, accrualEnd)`, per 100 face |
+| `principal` | 100 on the last period, 0 otherwise (bullet bond) |
+| `stub` | true for an irregular first period |
+
+**Why accrual dates stay unadjusted.** If a coupon date falls on Saturday, the money arrives on
+Monday, but the coupon amount does not grow by two days. This is the normal bond convention.
+
+**Coupon size by convention.** Under 30/360 and ACT/ACT ICMA a regular coupon is `100 x rate / f`
+(30/360 has an exception at February month ends, see DECISIONS D7). Under ACT/365F, ACT/360 and
+ACT/ACT ISDA it depends on the number of days: a 6% semi-annual ACT/365F bond pays
+`6 x 181 / 365 = 2.975342` for 15 Jan to 15 Jul 2026, and `6 x 184 / 365 = 3.024658` for the next half.
+
+**Worked example (plan example 7).** Maturity 31 Aug 2030, semi-annual, EOM rule, issue 31 Aug 2027:
+coupons on 29 Feb 2028, 31 Aug 2028, 28 Feb 2029, 31 Aug 2029, 28 Feb 2030, 31 Aug 2030.
+With maturity 30 Aug 2030 and no EOM rule, the dates are 29 Feb 2028, 30 Aug 2028, 28 Feb 2029,
+30 Aug 2029, 28 Feb 2030, 30 Aug 2030. They come back to the 30th after every February.
+
+**Short stub example.** 6% semi-annual 30/360, issue 1 Mar 2026, maturity 15 Jan 2031. First coupon
+15 Jul 2026 for `30 x 4 + 14 = 134` days: `6 x 134 / 360 = 2.233333`. Then 9 regular coupons of 3.
+
+**Settlement and the current period.** The current period is the one with
+`accrualStart <= settlement < accrualEnd`. Settlement on a coupon date belongs to the next period,
+because that coupon is paid to the seller. Settlement before issue, or on or after maturity, is
+rejected with `INVALID_SETTLEMENT`.

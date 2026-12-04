@@ -1,6 +1,5 @@
-package com.bondforge.daycount;
+package com.bondforge.domain;
 
-import com.bondforge.domain.Frequency;
 import java.time.LocalDate;
 import java.util.Objects;
 
