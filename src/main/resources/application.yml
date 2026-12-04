@@ -1,6 +1,11 @@
 spring:
   application:
     name: bondforge
+  # Local development defaults. Override with SPRING_DATASOURCE_URL, _USERNAME and _PASSWORD.
+  datasource:
+    url: jdbc:postgresql://localhost:5432/bondforge
+    username: bondforge
+    password: bondforge
 
 server:
   port: 8080

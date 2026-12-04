@@ -244,3 +244,42 @@ Before this, the solver returned -50% (the bracket end) as if it were an answer.
 The Spring Boot plugin's `build-info` goal writes the project version, and `PricingConfiguration`
 passes it to the engine. Without that file (for example in an IDE) the version is `dev`. The build
 time in that file comes from `project.build.outputTimestamp`, so builds stay reproducible.
+
+## D51. NUMERIC columns without a precision limit
+The plan gives fixed precisions, for example `coupon_rate NUMERIC(12,10)` and `yield NUMERIC(14,8)`.
+PostgreSQL would silently round a bond posted with more decimals, so it would no longer equal the
+posted bond (and pricing would differ). A very large but valid result would overflow a fixed column
+and fail the whole batch transaction. Unlimited NUMERIC stores values exactly. CHECK constraints
+stay.
+
+## D52. Extra columns in `pricing_result` and `pricing_run`
+A replayed run must return what the first call returned, so every reported number is stored:
+`request_id`, `macaulay_duration`, `yield_elasticity`, `curve_dirty_price`, `z_spread_bps`,
+`error_message`. `pricing_result.bond_id` is TEXT, because a failed item may carry an unknown,
+overlong id that must not break the insert. `pricing_run` has `request_hash`.
+
+## D53. Same idempotency key with different requests is CONFLICT
+The plan says an existing key returns the stored run without recomputing. That would silently give
+old numbers for a new request. The run stores a SHA-256 of the requests; a different request under
+the same key is refused. Identical retries still return the stored run.
+
+## D54. Idempotency race
+Both racing requests may compute. The `UNIQUE` constraint lets one insert win; the loser's
+transaction rolls back with `DuplicateKeyException`, and the service (outside the transaction,
+because PostgreSQL aborts a transaction after an error) reads and returns the winner's run.
+
+## D55. Curves are immutable like bonds
+The same name and date with the same points is a no-op; different points are CONFLICT. Past
+results name the curve they used, so it must not change.
+
+## D56. Holidays are not stored in the database
+The plan has no holiday table. Calendars are loaded at startup from `<data-dir>/holidays.csv`.
+A bond whose calendar is missing fails with NOT_FOUND. A limitation: changing the holiday file can
+change how an old bond settles when priced again.
+
+## D57. Only the bonds and curves a batch mentions are loaded
+One query for bond ids and one for curve names, instead of one query per item.
+
+## D58. Inline bonds in a batch are not stored
+A batch may carry bond terms inline. They are priced and the results are stored, but the terms are
+not added to the `bond` table. The request hash covers them.

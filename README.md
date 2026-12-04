@@ -18,8 +18,18 @@ Status: under construction. This file is completed in Phase 11.
 
 ## Run the application
 
+The application needs PostgreSQL 16. By default it connects to
+`jdbc:postgresql://localhost:5432/bondforge` (user and password `bondforge`). Override with
+`SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`.
+
 ```
 ./mvnw spring-boot:run
 ```
 
 Health check: http://localhost:8080/actuator/health
+
+## Database tests
+
+They run when Docker is available, or against an existing server given by `BONDFORGE_TEST_DB_URL`,
+`BONDFORGE_TEST_DB_USER` and `BONDFORGE_TEST_DB_PASSWORD` (the tests empty its tables, so use a
+database kept only for tests). Otherwise they are skipped.
