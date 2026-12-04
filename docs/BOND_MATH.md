@@ -164,3 +164,110 @@ With maturity 30 Aug 2030 and no EOM rule, the dates are 29 Feb 2028, 30 Aug 202
 `accrualStart <= settlement < accrualEnd`. Settlement on a coupon date belongs to the next period,
 because that coupon is paid to the seller. Settlement before issue, or on or after maturity, is
 rejected with `INVALID_SETTLEMENT`.
+
+## 7. Accrued interest
+
+The seller earned part of the next coupon, so the buyer pays it to them on top of the clean price.
+
+`AI = 100 x couponRate x yearFraction(previous coupon date, settlement)` per 100 face, using the
+bond's day count and the current period's reference period.
+
+- Settlement on a coupon date: `AI = 0`. That coupon goes to the seller.
+- For the real face value the amount is scaled from the full-precision AI, not the rounded one.
+  Example: 1,000,000 face, 6%, 55 days of 30/360: `1,000,000 x 0.06 x 55 / 360 = 9,166.666667`.
+  Scaling the rounded 0.916667 would give 9,166.67, off by 0.003.
+
+## 8. Price from yield (street convention)
+
+**Clean price** is what is quoted. **Dirty price** is what the buyer pays: `Dirty = Clean + AI`.
+
+For the cash flows paid after settlement, k = 0, 1, ..., n-1 in schedule order:
+
+```
+next = end of the current period (unadjusted)
+prev = start of the current period's reference period
+w    = yearFraction(settlement, next) / yearFraction(prev, next)    (bond's own day count)
+t_k  = w + k                                                         (time in coupon periods)
+Dirty = sum of CF_k / (1 + y/f)^(t_k)                                (CF per 100 face)
+Clean = Dirty - AI
+```
+
+- `w` is the part of the current period still to run. On a coupon date `w = 1`.
+  In a long first stub `w` can be more than 1.
+- `y` is an annual yield compounded f times a year, as the market quotes it.
+- Discounting uses **unadjusted** dates, so a payment moved from Saturday to Monday does not change
+  the price from a yield. The yield is a quoting convention on the coupon cycle, not a money
+  timing model. (Curve pricing in Phase 4 uses the real payment dates.)
+- A yield at or below `-f` is rejected (`1 + y/f` would not be positive). A yield that makes the
+  price overflow is rejected too, with `YIELD_OUT_OF_RANGE`.
+
+**Worked example 1.** 8% annual 30/360, 15 Jan 2026 to 15 Jan 2029, settled on the issue date,
+yield 10%: `8/1.1 + 8/1.21 + 108/1.331 = 7.272727 + 6.611570 + 81.141998 = 95.026296`.
+
+**Worked example 2.** 10% semi-annual, yield 10%, on a coupon date: each coupon of 5 is discounted
+at 5% per period, so the price is exactly par, `100.000000`.
+
+**Worked example 4.** Zero coupon, 4 semi-annual periods before maturity, yield 8%:
+`100 / 1.04^4 = 85.480419`.
+
+## 9. Yield from price (the solver)
+
+We need `y` with `Dirty(y) = cleanPrice + AI`. There is no formula for it, so we search.
+
+1. Price falls strictly as yield rises, so there is at most one answer.
+2. The search range is `[-0.5, 2.0]` (config). If the target price is outside
+   `[Dirty(2.0), Dirty(-0.5)]`, no yield in the range fits, and we reject it with
+   `YIELD_OUT_OF_RANGE`, naming the price range that is possible.
+3. Start at the coupon rate (0.05 for a zero coupon bond). The same input always takes the same path.
+4. **Newton step:** `y_new = y - (Dirty(y) - target) / Dirty'(y)`, with the exact derivative
+   `Dirty'(y) = - sum of t_k x CF_k / (f x (1 + y/f)^(t_k + 1))`.
+5. If the Newton step leaves the bracket, or does not reduce the error, bisect instead. Every step
+   also shrinks the bracket, so the search cannot run away.
+6. Stop when the price error is below `1e-12 x target` **and** the estimated yield error
+   `|error / Dirty'(y)|` is below `1e-12`, or the bracket is narrower than `1e-14`.
+   After 200 steps: `SOLVER_DID_NOT_CONVERGE`.
+
+Why the second stop condition: two days before maturity the price hardly moves with yield
+(about 0.5 per unit of yield). A price error of 1e-10 would then still allow a yield error of
+2e-10. See DECISIONS D24.
+
+## 10. Risk measures
+
+With `PV_k = CF_k / (1 + y/f)^(t_k)`:
+
+| Measure | Formula | Meaning |
+|---|---|---|
+| Macaulay duration | `sum (t_k / f) x PV_k / Dirty` | average time to the money, weighted by value, in years |
+| Modified duration | `Macaulay / (1 + y/f)` | % price change for a 1.00 change in yield |
+| Convexity | `sum t_k (t_k + 1) x PV_k / (f^2 (1 + y/f)^2) / Dirty` | how much duration changes as yield moves |
+| DV01 | `Modified x Dirty x 0.0001` | price change per 100 face for a 1 basis point move |
+| Yield elasticity | `- Modified x y` | % price change for a 1% relative change in yield |
+
+Worked example 1: Macaulay = `(1 x 7.272727 + 2 x 6.611570 + 3 x 81.141998) / 95.026296 = 2.777356`
+years, Modified = `2.777356 / 1.1 = 2.524869`.
+
+The tests check these formulas against finite differences: modified duration against
+`(P(y-h) - P(y+h)) / (2h P)` and convexity against `(P(y+h) + P(y-h) - 2P) / (P h^2)`.
+
+## 11. Numbers, determinism and rounding
+
+- **BigDecimal** (34 digits) for year fractions, coupons and accrued interest. They are ratios of
+  whole numbers, so they stay exact.
+- **double** for discounting, the solver and risk, because BigDecimal has no fractional powers.
+- **StrictMath** for `pow`, never `Math`. `StrictMath` gives the same bits on every JVM and CPU;
+  `Math` may use faster CPU-specific code. A test fails the build if a core file calls `Math.`.
+- Cash flows are summed in schedule order only, so the result does not depend on threads.
+- **Rounding only at the output**, HALF_EVEN: prices and AI 6 decimals, yield 8, durations and
+  convexity 6, DV01 8.
+- **Consistency:** dirty and AI are rounded first, then `clean = dirty - AI`, so
+  `dirty = clean + AI` holds exactly in every output. From a price: `clean` is the rounded input
+  and `dirty = clean + AI`.
+
+## 12. Where Google Sheets or Excel differ
+
+- **Last period:** Sheets `PRICE` switches to simple interest when one period or less remains. The
+  engine always uses the compound formula (DECISIONS D22). The parity cases avoid the last period.
+- **30/360 (basis 0):** Sheets applies US February month-end rules. The engine does not (D7).
+- **Actual/actual (basis 1):** Sheets measures against the coupon period length, like ACT/ACT ICMA.
+- **Business days:** Sheets ignores them. The engine adjusts payment dates, but does not use them
+  for the yield price, so the results still match.

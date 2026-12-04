@@ -47,3 +47,63 @@ February rule, the last day of February counts as day 28 or 29.
 Fix: Used a period without a February month end for the 0.5 check. Added the test
 `februaryEndPeriodIsShort`, which pins 178 and 183 days. Recorded the effect in DECISIONS D7.
 Lesson: Check day count claims on month-end dates, especially February, before relying on them.
+
+### Entry 3
+Phase: 3 (rule check)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: In Phase 1, `ThirtyE360` used `Math.min(day, 30)` to cap the day of month.
+What was wrong: The project rule is StrictMath only in the core, never `Math`. `Math.min` on whole
+numbers gives the right answer, but it breaks the rule that reviewers can check by searching.
+How it was found: A new test, `ArchitectureRulesTest.corePackagesUseStrictMath`, was added before
+the pricing code. It failed on its first run and named the two lines.
+Root cause: A habit (`Math.min` as a shortcut) won over the project rule. The rule was only
+written down, not tested.
+Fix: Replaced it with two `if` statements, the same style as `Thirty360BondBasis`. The rule is
+now enforced by a test.
+Lesson: Turn every written rule into a test, then it cannot drift.
+
+### Entry 4
+Phase: 3 (pricing)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: `PricingEngine` computed the accrued and settlement amounts for the real face
+value by scaling the already rounded per-100 prices.
+What was wrong: For 1,000,000 face, 6%, 55 days of 30/360, it reported 9,166.67 instead of
+9,166.666667. The rounding error of the per-100 value (up to 0.0000005) is multiplied by
+face / 100.
+How it was found: Writing the expected value of the test `accruedForFace` by hand
+(`1,000,000 x 0.06 x 55 / 360`), before running it.
+Root cause: Rounding in the middle of a calculation instead of only at the output.
+Fix: The engine keeps the full-precision accrued and dirty values and scales those. See DECISIONS D27.
+Lesson: Round once, at the very end, and compute every reported number from unrounded inputs.
+
+### Entry 5
+Phase: 3 (pricing)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: `RiskCalculator` summed present values without checking the result, while
+`TimedCashFlows.dirtyPrice` did check it.
+What was wrong: For a 100-year bond priced at a yield of -99.9999%, the price overflowed to
+infinity. The engine then failed with a raw `NumberFormatException` from `new BigDecimal(Infinity)`
+instead of a clear `YIELD_OUT_OF_RANGE` error.
+How it was found: The edge case test `PricingEdgeCaseTest.yieldNearMinusF` failed.
+Root cause: Two code paths sum present values, and only one had the safety check.
+Fix: Made the check a shared method, `TimedCashFlows.requireFinitePrice`, and called it from
+`RiskCalculator`.
+Lesson: When two paths compute the same thing, they need the same guards. Test the extreme inputs.
+
+### Entry 6
+Phase: 3 (yield solver)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: The solver stopped when `|price error| < 1e-12 x target price`, exactly as
+the build plan specifies.
+What was wrong: A random bond two days from maturity solved to a yield 1.6e-10 away from the true
+yield, breaking the 1e-10 round-trip invariant. Near maturity the price hardly moves with yield,
+so a small price error does not mean a small yield error.
+How it was found: `PricingInvariantsTest.yieldRoundTrip` failed on random bond R304 (12-day life,
+settled 2 days before maturity).
+Root cause: The stop rule measured the error in price, but the answer is a yield. Error in yield is
+about price error divided by the slope, which is tiny for short bonds.
+Fix: The solver also requires the Newton estimate of the yield error, `|price error / slope|`, to be
+below 1e-12. A new unit test, `flatFunctionNeedsXTolerance`, shows the problem on a flat function.
+See DECISIONS D24.
+Lesson: Check convergence in the units of the answer. Random out-of-sample tests found what the
+hand-made examples could not.

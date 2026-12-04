@@ -95,3 +95,47 @@ Pricing works per 100 face, so the schedule stores amounts that way.
 ## D19. The schedule generator takes a calendar object
 `ScheduleGenerator.generate(terms, calendar)` gets the calendar from its caller. The caller looks
 up `terms.calendarId()`. This keeps the generator free of any registry or file loading.
+
+## D20. `TimedCashFlows` lives in `schedule`
+Both the yield solver (`pricing`) and `RiskCalculator` (`risk`) need the cash flows with their
+times. If it lived in `pricing`, `risk` and `pricing` would depend on each other. It is the
+schedule seen from one settlement date, so it belongs in `schedule`. Dependencies now go one way:
+`pricing` to `risk` to `schedule`.
+
+## D21. `w` uses the reference period start
+The plan says `quasiPrev = next minus m months`. That drifts the same way as D14 (30 Aug maturity:
+28 Feb minus 6 months is 28 Aug, not 30 Aug). The engine uses the start of the current period's
+reference period: the previous coupon date for a regular period, the notional start for a stub.
+
+## D22. Compound discounting in the final period too
+Some markets, and the Excel and Sheets `PRICE` function, use simple interest when one period or
+less remains. The engine keeps one formula for every period, as the plan says. Prices in the last
+coupon period can differ from Sheets slightly. A live-change drill.
+
+## D23. The yield price uses unadjusted dates
+Payment date adjustments change when money arrives, not the quoted yield, which is defined on the
+coupon cycle. Curve pricing (Phase 4) uses real payment dates instead.
+
+## D24. The solver also needs a small yield error, not only a small price error
+The plan stops the solver when `|price error| < 1e-12 x target`. For a bond two days from maturity
+the price moves only about 0.5 per unit of yield, so that rule accepts a yield up to 2e-10 away from
+the true one, and the round-trip invariant (1e-10) failed on a random bond. The solver now also
+requires `|price error / slope| < 1e-12` (the Newton estimate of the distance to the root). It
+still always stops, because the bracket shrinks every step.
+
+## D25. Yield search range and overflow
+The solver searches `[-0.5, 2.0]` (config). A price-from-yield request accepts any finite yield
+above `-f`. If the price overflows (for example a 100-year bond at -99.9999%), the request fails
+with `YIELD_OUT_OF_RANGE` instead of returning infinity.
+
+## D26. Rounding of a price-from-yield and a yield-from-price result
+From a yield: round dirty and AI, then `clean = dirty - AI`. From a price: `clean` is the rounded
+input price, then `dirty = clean + AI`. Both keep `dirty = clean + AI` exact.
+
+## D27. Amounts for the real face value come from full-precision prices
+`accruedAmount` and `settlementAmount` scale the unrounded per-100 values by `face / 100`, then
+round. Scaling a rounded per-100 value would multiply its rounding error by the face.
+
+## D28. The engine version is passed in
+The core engine cannot read Maven build information without Spring. `PricingConfig` carries the
+version string; the Spring layer will fill it from the build.

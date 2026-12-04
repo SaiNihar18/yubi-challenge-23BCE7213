@@ -23,8 +23,14 @@ final class ThirtyE360 implements DayCounter {
     @Override
     public long days(LocalDate start, LocalDate end) {
         DayCountSupport.requireOrdered(start, end);
-        int d1 = Math.min(start.getDayOfMonth(), 30);
-        int d2 = Math.min(end.getDayOfMonth(), 30);
+        int d1 = start.getDayOfMonth();
+        int d2 = end.getDayOfMonth();
+        if (d1 == 31) {
+            d1 = 30;
+        }
+        if (d2 == 31) {
+            d2 = 30;
+        }
         return DayCountSupport.thirty360Days(start, d1, end, d2);
     }
 
