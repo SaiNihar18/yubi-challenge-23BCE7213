@@ -17,3 +17,7 @@ env.local.ps1
 .classpath
 .project
 .settings/
+
+# Personal preparation notes, kept locally only
+docs/DEFENSE_QA.md
+docs/PHASE_NOTES.md

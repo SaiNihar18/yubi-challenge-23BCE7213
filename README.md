@@ -129,7 +129,7 @@ src/main/java/com/bondforge/   code (pure core: domain, calendar, daycount, sche
 src/main/resources/            application.yml, Flyway migration
 tests/                         tests and test data (the assignment asks for a top-level tests/)
 data/sample, data/edge_cases   sample input and deliberately broken input
-docs/                          architecture, bond math, decisions, defense Q&A, AI audit log
+docs/                          architecture, bond math, decisions, AI audit log
 benchmarks/RESULTS.md          measured performance
 Dockerfile, docker-compose*.yml, Makefile, .github/workflows/ci.yml
 ```

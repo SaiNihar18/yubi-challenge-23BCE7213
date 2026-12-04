@@ -101,13 +101,3 @@ one transaction. An `Idempotency-Key` gives one run per key, even when requests 
 - **JDBC, not JPA:** five simple tables, explicit SQL that can be read and explained, batch
   inserts in one call, no hidden queries.
 - **Single price calls write nothing:** they are the low latency path; batch runs are stored for audit.
-
-## 7. Presenting it in 3 minutes
-
-1. Problem: deterministic bond pricing with real conventions (section 1 of `SUBMISSION.md`).
-2. One command: `make run` (section 3 above), then open `output/summary.md`.
-3. Core math: schedule anchored on maturity, day counts, `w`, the bracketed Newton solver
-   (`docs/BOND_MATH.md` sections 6 to 9).
-4. Proof: invariants on 10,000 random bonds, parity with an independent pricer, determinism across
-   threads, 13 database tests on real PostgreSQL in CI.
-5. Numbers: `benchmarks/RESULTS.md`. Trade-offs and 10x plan: `SUBMISSION.md` section 7.

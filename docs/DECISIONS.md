@@ -110,7 +110,7 @@ reference period: the previous coupon date for a regular period, the notional st
 ## D22. Compound discounting in the final period too
 Some markets, and the Excel and Sheets `PRICE` function, use simple interest when one period or
 less remains. The engine keeps one formula for every period, as the plan says. Prices in the last
-coupon period can differ from Sheets slightly. A live-change drill.
+coupon period can differ from Sheets slightly.
 
 ## D23. The yield price uses unadjusted dates
 Payment date adjustments change when money arrives, not the quoted yield, which is defined on the
