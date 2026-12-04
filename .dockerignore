@@ -3,3 +3,4 @@
 !pom.xml
 !src/**
 !docker/**
+!data/sample/**

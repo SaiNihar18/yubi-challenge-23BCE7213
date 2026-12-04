@@ -23,10 +23,7 @@ import com.bondforge.schedule.ScheduleGenerator;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
-/**
- * Loads a data folder and prices one quote the way the evaluation run will (Phase 9 moves this
- * into main code).
- */
+/** Loads a data folder and prices single quotes from it, for the market data tests. */
 public final class MarketDataFixture {
 
     /** Everything loaded from one data folder. */

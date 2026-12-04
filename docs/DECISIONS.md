@@ -62,8 +62,8 @@ T+n counts n business days after the trade date, so Saturday T+1 settles Monday.
 non-business day rolls forward (FOLLOWING), as the plan says.
 
 ## D13. Length limits on optional text fields
-`isin` is at most 12 characters and `calendarId` at most 32, to match the database columns in
-Phase 7. Without this, a value could pass validation and then fail on insert.
+`isin` is at most 12 characters and `calendarId` at most 32, to match the database column sizes.
+Without this, a value could pass validation and then fail on insert.
 
 ## D14. The reference period of a regular coupon is the coupon period itself
 The plan says `refStart = refEnd minus m months`. For a regular period that can drift. With
@@ -114,7 +114,7 @@ coupon period can differ from Sheets slightly.
 
 ## D23. The yield price uses unadjusted dates
 Payment date adjustments change when money arrives, not the quoted yield, which is defined on the
-coupon cycle. Curve pricing (Phase 4) uses real payment dates instead.
+coupon cycle. Curve pricing uses real payment dates instead.
 
 ## D24. The solver also needs a small yield error, not only a small price error
 The plan stops the solver when `|price error| < 1e-12 x target`. For a bond two days from maturity
@@ -354,3 +354,8 @@ size the queue to hold every chunk. The application keeps the bounded queue of 6
 ## D75. Benchmark batch above the default limit
 The plan asks for 100,000 items, above the default batch limit of 50,000. The benchmark sets its
 own limit. The application default is unchanged.
+
+## D76. The image runs on its own, without a database
+A reviewer may run `docker build` and `docker run` instead of Compose. The image therefore defaults
+to evaluating the bundled sample data with database storage off, so it never fails for lack of a
+database. Compose, the documented one command, switches storage on, and CI checks the stored rows.

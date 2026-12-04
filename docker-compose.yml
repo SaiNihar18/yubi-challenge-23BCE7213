@@ -33,6 +33,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bondforge
       SPRING_DATASOURCE_USERNAME: bondforge
       SPRING_DATASOURCE_PASSWORD: bondforge
+      # The image defaults to running without a database; here there is one, so switch it on.
+      APP_PERSISTRESULTS: "true"
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT: "1"
       SPRING_MAIN_BANNER_MODE: "off"
       LOGGING_LEVEL_ROOT: WARN
     volumes:

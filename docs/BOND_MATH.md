@@ -197,7 +197,7 @@ Clean = Dirty - AI
 - `y` is an annual yield compounded f times a year, as the market quotes it.
 - Discounting uses **unadjusted** dates, so a payment moved from Saturday to Monday does not change
   the price from a yield. The yield is a quoting convention on the coupon cycle, not a money
-  timing model. (Curve pricing in Phase 4 uses the real payment dates.)
+  timing model. (Curve pricing uses the real payment dates.)
 - A yield at or below `-f` is rejected (`1 + y/f` would not be positive). A yield that makes the
   price overflow is rejected too, with `YIELD_OUT_OF_RANGE`.
 

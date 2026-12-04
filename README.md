@@ -37,6 +37,16 @@ Exit code 0 means every self check passed, 1 an invariant failed, 2 nothing coul
 **Measured:** a cold `make run` (nothing cached) took **2 min 5 s** on a GitHub Actions
 `ubuntu-24.04` runner. Most of it is downloading images and libraries. A second run took 10 s.
 
+## Plain Docker, without a database
+
+```
+docker build -t bondforge .
+docker run --rm bondforge
+```
+
+This prices the sample data that is inside the image, prints the results table and the self check,
+and exits. Nothing is stored. To keep the result files, add `-v "$PWD/output:/output"`.
+
 ## Run on your own data
 
 ```

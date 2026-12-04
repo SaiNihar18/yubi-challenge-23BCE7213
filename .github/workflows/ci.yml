@@ -51,6 +51,13 @@ jobs:
           ls -l output
           test "$(grep -c ',OK,' output/pricing_results.csv)" = "30"
           grep -q 'PASSED' output/summary.md
+      # Compose switches database storage on; without this check a silent "off" would still pass.
+      - name: Check the run was stored in the database
+        run: |
+          docker compose up -d --wait db
+          rows=$(docker compose exec -T db psql -U bondforge -d bondforge -tAc 'select count(*) from pricing_result')
+          echo "stored result rows: $rows"
+          test "$rows" = "30"
       - name: Second run on the same database
         run: |
           make run
@@ -71,6 +78,13 @@ jobs:
           ls -l output
           test "$(grep -c ',OK,' output/pricing_results.csv)" = "30"
           sudo chown -R "$(id -u):$(id -g)" output
+      - name: Plain docker build and run, no Compose and no database
+        run: |
+          set -o pipefail
+          docker build -t bondforge-plain .
+          docker run --rm bondforge-plain | tee plain.log
+          grep -q 'Quotes priced: 30, errors: 0' plain.log
+          grep -q 'Invariant self check: PASSED' plain.log
       - name: Serve mode, every endpoint against the real database
         run: |
           docker compose -f docker-compose.yml -f docker-compose.serve.yml up -d --build

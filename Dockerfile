@@ -19,6 +19,18 @@ RUN groupadd --system --gid 10001 app \
 
 COPY --from=build /build/target/bondforge-*.jar /app/app.jar
 COPY docker/entrypoint.sh /app/entrypoint.sh
+COPY data/sample /data
+
+# Defaults for a plain "docker run" of this image: price the bundled sample data without any
+# database, print the results and exit. docker-compose.yml switches the database on.
+ENV APP_MODE=evaluate \
+    APP_DATA_DIR=/data \
+    APP_OUTPUT_DIR=/output \
+    APP_PERSISTRESULTS=false \
+    SPRING_FLYWAY_ENABLED=false \
+    SPRING_DATASOURCE_HIKARI_INITIALIZATIONFAILTIMEOUT=-1 \
+    SPRING_MAIN_BANNER_MODE=off \
+    LOGGING_LEVEL_ROOT=WARN
 
 EXPOSE 8080
 # The script starts Java as a non-root user that can write to /output.

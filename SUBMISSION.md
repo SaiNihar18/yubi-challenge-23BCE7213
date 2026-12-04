@@ -58,7 +58,9 @@ a 50,000-item batch, and an independent reference pricer agreeing within 1e-9 on
 ## 6. Empirical Benchmarks & Performance Metrics
 
 Environment: Intel Core i5-1240P laptop, 16 logical cores, 17 GB RAM, Windows 11, Java 21.0.13
-(Temurin), default JVM flags; simple harness with 20,000 warm-up calls, not JMH.
+(Temurin), default JVM flags; simple harness with 20,000 warm-up calls, not JMH. Data (fictional):
+latency uses 30/360 bonds at 6-8% yields; the batch repeats 30 quotes on 20 bonds, some with
+z-spread; median of 5 runs.
 
 | Measure | Result |
 |---|---|
