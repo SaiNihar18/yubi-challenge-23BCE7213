@@ -22,6 +22,9 @@ It builds the image, starts PostgreSQL, prices every quote in `data/sample`, che
 writes `output/pricing_results.csv`, `output/demand_results.csv` and `output/summary.md`, and exits.
 Exit code 0 means every self check passed.
 
+Measured: a cold `make run` (no cached images or libraries) took 2 min 5 s on a GitHub Actions
+`ubuntu-24.04` runner (CI run 2). The time depends mostly on download speed. A second run took 10 s.
+
 - Your own data: `make run DATA_DIR=/absolute/path/to/folder`
 - Bad input, to see error reporting: `make run-edge`
 - REST API and Swagger UI (http://localhost:8080/swagger-ui.html): `make serve`, or
