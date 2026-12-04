@@ -30,5 +30,9 @@ public enum ErrorCode {
     /** Data with the same key already exists with different content. */
     CONFLICT,
     /** An input file is missing a column or has a malformed row. */
-    INVALID_INPUT_FILE
+    INVALID_INPUT_FILE,
+    /** A batch item was not priced because the batch reached its time limit. */
+    BATCH_TIMED_OUT,
+    /** An unexpected failure inside the engine, kept to one batch item. Always a bug to report. */
+    INTERNAL_ERROR
 }

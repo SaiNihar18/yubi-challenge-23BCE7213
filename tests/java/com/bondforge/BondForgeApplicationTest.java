@@ -3,6 +3,8 @@ package com.bondforge;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bondforge.config.AppProperties;
+import com.bondforge.pricing.PricingEngine;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -22,12 +24,26 @@ class BondForgeApplicationTest {
     @Autowired
     private TestRestTemplate http;
 
+    @Autowired
+    private PricingEngine engine;
+
     @Test
     @DisplayName("Application starts and binds the app settings")
     void startsAndBindsSettings() {
         assertThat(properties.mode()).isEqualTo(AppProperties.Mode.SERVE);
         assertThat(properties.dataDir()).isEqualTo("data/sample");
         assertThat(properties.outputDir()).isEqualTo("output");
+        assertThat(properties.pricing().threads()).isZero();
+        assertThat(properties.pricing().chunkSize()).isEqualTo(256);
+        assertThat(properties.pricing().maxBatchSize()).isEqualTo(50_000);
+        assertThat(properties.pricing().timeout()).isEqualTo(Duration.ofSeconds(60));
+    }
+
+    @Test
+    @DisplayName("The engine carries the Maven project version from the build information")
+    void engineVersionFromBuild() {
+        assertThat(engine.config().engineVersion()).isEqualTo("1.0.0");
+        assertThat(engine.config().maxCurveAgeDays()).isEqualTo(5);
     }
 
     @Test

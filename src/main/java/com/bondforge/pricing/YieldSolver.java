@@ -49,6 +49,10 @@ public final class YieldSolver {
 
     public SolverResult solve(TimedCashFlows flows, BigDecimal cleanPrice, BigDecimal accrued, double startYield) {
         checkPrice(cleanPrice);
+        if (!flows.dependsOnYield()) {
+            throw new BondForgeException(ErrorCode.YIELD_OUT_OF_RANGE, "the price does not depend on the yield: "
+                    + "under this bond's day count no time is left before the last payment, so no yield can be solved");
+        }
         double target = cleanPrice.add(accrued).doubleValue();
         double highestPrice = flows.dirtyPrice(minYield);
         double lowestPrice = flows.dirtyPrice(maxYield);

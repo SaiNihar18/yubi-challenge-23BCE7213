@@ -106,6 +106,15 @@ public final class TimedCashFlows {
         return amounts[k] / StrictMath.pow(base, times[k]);
     }
 
+    /**
+     * False when every remaining cash flow has time 0, so the price is the same at every yield.
+     * This happens under 30/360 when settlement is on the 30th and the last payment on the 31st:
+     * day 31 counts as day 30, so no time is left. A yield then cannot be solved from a price.
+     */
+    public boolean dependsOnYield() {
+        return times[times.length - 1] > 0;
+    }
+
     public int size() {
         return times.length;
     }

@@ -16,3 +16,12 @@ app:
   mode: serve
   data-dir: data/sample
   output-dir: output
+  pricing:
+    threads: 0              # 0 = one thread per CPU core
+    chunk-size: 256
+    queue-capacity: 64
+    max-batch-size: 50000
+    timeout: 60s
+    min-yield: -0.5
+    max-yield: 2.0
+    max-curve-age-days: 5

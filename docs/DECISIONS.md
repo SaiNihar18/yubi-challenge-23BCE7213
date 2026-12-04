@@ -200,3 +200,47 @@ sees. Otherwise `-1.0000000000000002` would be called elastic while showing `-1.
 ## D42. Observations are sorted before use
 The fit sorts points by price, then quantity, so the order of rows in the file never changes any
 digit of the result.
+
+## D43. Two error codes added: BATCH_TIMED_OUT and INTERNAL_ERROR
+Plan G asks for a batch time limit and per-item error isolation, but the error list (plan E3) has
+no code for "not priced in time" or for an unexpected failure. `BATCH_TIMED_OUT` marks items left
+unpriced at the time limit. `INTERNAL_ERROR` marks an item that hit an unexpected exception (a bug),
+so one bug cannot sink a whole batch. The REST API will map it to HTTP 500.
+
+## D44. A batch item names its bond by id or carries it inline
+`PricingRequest` has `bondId` (looked up in the `MarketContext`) or `bond` (inline terms). Inline
+wins if both are given. Settlement is trade date plus the bond's lag on its calendar, unless an
+explicit settlement date is given. The same shape serves the evaluation run and the REST API.
+
+## D45. Results are written into an `AtomicReferenceArray` with compareAndSet
+Workers write item i into slot i. At the time limit, the collector marks each still-empty slot as
+timed out with compareAndSet. If a cancelled worker finishes late, its compareAndSet fails, so a
+reported result can never change after the batch has returned. Normal runs see every write because
+`Future.get()` and the atomic array both guarantee visibility.
+
+## D46. A batch that times out returns partial results
+Items finished in time keep their results; the rest get BATCH_TIMED_OUT. Workers check the deadline
+between items, and waiting tasks are cancelled. Failing the whole batch would throw away good work.
+
+## D47. Queue of 64 tasks with caller-runs back-pressure
+With the default chunk size of 256, a 50,000-item batch is 196 tasks. A queue of 64 holds four tasks
+per core on 16 cores. When it is full, the submitting thread prices a chunk itself, which slows
+submission exactly when workers are busy. A pool that was already shut down is refused, because
+caller-runs would silently drop tasks on a shut-down pool and the batch would only end at the time
+limit.
+
+## D48. Schedule cache keyed by `BondTerms`
+`BondTerms` is a record with value equality, and amounts are normalized (D6), so two equal bonds
+share a key. A bond's calendar comes from its `calendarId` within one batch, so the key fully
+decides the schedule. The cache lives for one batch only.
+
+## D49. No time left under 30/360 means no yield
+Under 30/360, from the 30th to the 31st is 0 days. If settlement is on the 30th and the last payment
+on the 31st, the price equals the last cash flow at every yield. Pricing from a yield still works
+(duration 0). Solving a yield from a price now fails with YIELD_OUT_OF_RANGE and a clear message.
+Before this, the solver returned -50% (the bracket end) as if it were an answer.
+
+## D50. Engine version from Maven build information
+The Spring Boot plugin's `build-info` goal writes the project version, and `PricingConfiguration`
+passes it to the engine. Without that file (for example in an IDE) the version is `dev`. The build
+time in that file comes from `project.build.outputTimestamp`, so builds stay reproducible.

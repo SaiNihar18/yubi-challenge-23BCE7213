@@ -66,6 +66,22 @@ class PricingEdgeCaseTest {
     }
 
     @Test
+    @DisplayName("30/360 settlement on the 30th before a last payment on the 31st: no time left, so no yield can be solved")
+    void noTimeLeftUnderThirty360() {
+        // Day 31 counts as day 30, so from 30 Mar to 31 Mar is 0 days: the last cash flow is not discounted.
+        Schedule schedule = schedule(aBond().issueDate(LocalDate.of(2026, 3, 31)).maturityDate(LocalDate.of(2031, 3, 31)).build());
+        LocalDate settlement = LocalDate.of(2031, 3, 30);
+
+        PricingResult atFive = ENGINE.priceFromYield(schedule, settlement, 0.05);
+        PricingResult atNine = ENGINE.priceFromYield(schedule, settlement, 0.09);
+
+        assertThat(atFive.dirtyPrice()).isEqualByComparingTo("103").isEqualByComparingTo(atNine.dirtyPrice());
+        assertThat(atFive.modifiedDuration()).isEqualByComparingTo("0");
+        assertError(() -> ENGINE.priceFromCleanPrice(schedule, settlement, atFive.cleanPrice()),
+                ErrorCode.YIELD_OUT_OF_RANGE, "does not depend on the yield");
+    }
+
+    @Test
     @DisplayName("Deep discount: a 30-year zero coupon at price 20 solves to a yield")
     void deepDiscount() {
         Schedule zero = schedule(aBond().couponRate("0").maturityDate(LocalDate.of(2056, 1, 15)).build());

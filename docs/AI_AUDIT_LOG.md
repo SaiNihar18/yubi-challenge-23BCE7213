@@ -136,3 +136,22 @@ How it was found: Reviewing the code while writing the docs. A new test,
 Root cause: The grouping used decimal equality while the formula used double arithmetic.
 Fix: The map compares prices by their double value, so such prices are averaged together.
 Lesson: Grouping and arithmetic must use the same idea of equality.
+
+### Entry 9
+Phase: 6 (stress test)
+Tool: Claude Code (model Claude Opus 5.5)
+What the AI produced: The yield solver from Phase 3, which brackets the root between -0.5 and 2.0
+and returns a bracket end when the price error there is exactly zero.
+What was wrong: Under 30/360, settlement on the 30th with the last payment on the 31st leaves 0 days,
+so the price equals the last cash flow at every yield. For such a bond at clean price 100, the
+engine returned a yield of -50% with 0 iterations and no error: a silent wrong number.
+How it was found: `StressTest.tenThousandBondsPassInvariants` failed on random bond R6611
+(monthly, 30E/360, settled 30 Mar 2014, maturing 31 Mar 2014): the price did not fall when the
+yield rose. A pinned test, `PricingEdgeCaseTest.noTimeLeftUnderThirty360`, then showed the -50%.
+Root cause: The solver assumed price always changes with yield. With 0 time left it does not, so
+"price error is zero at the bracket end" did not mean "this is the yield".
+Fix: `TimedCashFlows.dependsOnYield()` reports this case, and the yield solver refuses it with
+YIELD_OUT_OF_RANGE and a clear message. Invariants 3 to 5 are checked only where they apply, and
+the test checks the refusal otherwise. See DECISIONS D49.
+Lesson: Large random tests find day count corners that hand-made examples miss. A solver must
+check that the problem has a unique answer before it reports one.
