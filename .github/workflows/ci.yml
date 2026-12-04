@@ -20,4 +20,11 @@ jobs:
           cache: maven
       - name: Build and test
         run: ./mvnw -B verify
+      # Database tests skip themselves when Docker is missing. Here Docker must work, so a skip
+      # is a failure: otherwise a green build could hide that the SQL never ran.
+      - name: Check that the database tests ran
+        run: |
+          report=target/surefire-reports/TEST-com.bondforge.persistence.DatabaseIntegrationTest.xml
+          grep -m1 '<testsuite ' "$report" | grep -o ' tests="[0-9]*"\| errors="[0-9]*"\| skipped="[0-9]*"\| failures="[0-9]*"'
+          grep -m1 '<testsuite ' "$report" | grep -q ' skipped="0"'
       # Phase 9 adds a "docker compose build" step here.
