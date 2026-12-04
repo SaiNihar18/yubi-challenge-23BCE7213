@@ -1,6 +1,6 @@
 spring:
   application:
-    name: bond-pricing-engine
+    name: bondforge
 
 server:
   port: 8080

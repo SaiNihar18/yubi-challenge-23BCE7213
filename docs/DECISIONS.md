@@ -48,7 +48,7 @@ counted backward from `refEnd` in one step each (`Frequency.periodsBefore`), so 
 A reference period must be shorter than two coupon periods. This keeps the loop well defined.
 
 ## D10. Bad input versus programming errors
-`BondEngineException` with an `ErrorCode` is for bad user input and failed calculations. A misuse
+`BondForgeException` with an `ErrorCode` is for bad user input and failed calculations. A misuse
 of an internal method (for example dates in the wrong order, or ACT/ACT ICMA without a reference
 period) throws `IllegalArgumentException`. That is a bug in our code, not the user's input.
 

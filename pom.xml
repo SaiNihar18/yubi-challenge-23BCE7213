@@ -12,11 +12,11 @@
     <relativePath/>
   </parent>
 
-  <groupId>com.sai</groupId>
-  <artifactId>bond-pricing-engine</artifactId>
+  <groupId>com.bondforge</groupId>
+  <artifactId>bondforge</artifactId>
   <version>1.0.0</version>
-  <name>bond-pricing-engine</name>
-  <description>Deterministic, high-throughput bond pricing engine</description>
+  <name>BondForge</name>
+  <description>BondForge: deterministic, high-throughput bond pricing engine</description>
 
   <properties>
     <java.version>21</java.version>
@@ -134,17 +134,17 @@
             </goals>
             <configuration>
               <includes>
-                <include>com/sai/bondengine/domain/**</include>
-                <include>com/sai/bondengine/calendar/**</include>
-                <include>com/sai/bondengine/daycount/**</include>
-                <include>com/sai/bondengine/schedule/**</include>
-                <include>com/sai/bondengine/pricing/**</include>
-                <include>com/sai/bondengine/risk/**</include>
-                <include>com/sai/bondengine/curve/**</include>
-                <include>com/sai/bondengine/demand/**</include>
-                <include>com/sai/bondengine/numeric/**</include>
-                <include>com/sai/bondengine/error/**</include>
-                <include>com/sai/bondengine/marketdata/**</include>
+                <include>com/bondforge/domain/**</include>
+                <include>com/bondforge/calendar/**</include>
+                <include>com/bondforge/daycount/**</include>
+                <include>com/bondforge/schedule/**</include>
+                <include>com/bondforge/pricing/**</include>
+                <include>com/bondforge/risk/**</include>
+                <include>com/bondforge/curve/**</include>
+                <include>com/bondforge/demand/**</include>
+                <include>com/bondforge/numeric/**</include>
+                <include>com/bondforge/error/**</include>
+                <include>com/bondforge/marketdata/**</include>
               </includes>
               <rules>
                 <rule>
