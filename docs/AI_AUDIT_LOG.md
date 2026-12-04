@@ -25,6 +25,7 @@ Only real problems found in AI-written code are recorded here. None is invented.
 | 9 | 6 | Solver returned -50% silently when price cannot depend on yield | 10,000-bond stress test |
 | 10 | 8 | Huge numbers like `1e999999999` accepted from files | Input review, then a test |
 | 11 | 10 | Benchmark thread counts not exact (caller-runs) | Impossible-looking speedup |
+| 12 | 12 | Docker build downloaded too much and had no retry; failed on HTTP 429 | Failed CI run |
 
 ## Entry template
 
@@ -206,3 +207,16 @@ Root cause: Back-pressure design was forgotten when using the pool to measure th
 Fix: The benchmark and the determinism test size the queue to hold every chunk. The second run
 showed speedup rising with threads. See DECISIONS D73.
 Lesson: When a result looks wrong, check the measurement before blaming the machine.
+
+### Entry 12
+Phase: after Phase 12 (Docker build)
+Tool: Claude Code (model Claude Sonnet 5.5)
+What the AI produced: A Dockerfile with a separate `mvn dependency:go-offline` step and no retry.
+What was wrong: That step downloads far more than the jar needs, including test libraries, and a
+single refused download failed the whole image build. Maven Central answered
+`429 Too Many Requests` and `make run` failed in CI.
+How it was found: A CI run on the main repository failed; the same commit passed in a parallel run.
+Root cause: More downloads than necessary, and no handling of a temporary refusal.
+Fix: One `mvn package` step, tried up to 3 times with a wait. The retry script was tested with a
+fake `mvn` that fails a set number of times. This lowers the risk but cannot remove it.
+Lesson: A build that depends on a public server must expect that server to say no sometimes.

@@ -2,13 +2,21 @@
 FROM maven:3.9.16-eclipse-temurin-21-noble AS build
 WORKDIR /build
 
-# Dependencies in their own step, so a source change does not download them again.
 COPY pom.xml .
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q dependency:go-offline
-
 COPY src ./src
-# tests/ is not copied into the image, so test compilation is skipped. Tests run with ./mvnw verify.
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -Dmaven.test.skip=true package
+# One step, so only what the jar needs is downloaded. tests/ is not copied into the image, so test
+# compilation is skipped (tests run with ./mvnw verify).
+# Maven Central sometimes refuses downloads (429 Too Many Requests), so a failed build is tried up
+# to 3 times. The cache mount keeps what already arrived; -U asks again for what was refused.
+RUN --mount=type=cache,target=/root/.m2 \
+    update=""; \
+    for attempt in 1 2 3; do \
+        mvn -B -q $update -Dmaven.test.skip=true package && exit 0; \
+        echo "Build attempt $attempt of 3 failed."; \
+        update="-U"; \
+        if [ "$attempt" -lt 3 ]; then sleep $((attempt * 20)); fi; \
+    done; \
+    exit 1
 
 # Runtime stage: only a Java runtime and the jar.
 FROM eclipse-temurin:21.0.13_9-jre-noble

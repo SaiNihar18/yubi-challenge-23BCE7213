@@ -359,3 +359,8 @@ own limit. The application default is unchanged.
 A reviewer may run `docker build` and `docker run` instead of Compose. The image therefore defaults
 to evaluating the bundled sample data with database storage off, so it never fails for lack of a
 database. Compose, the documented one command, switches storage on, and CI checks the stored rows.
+
+## D77. One Maven step in the image build, retried
+The plan asked for a separate `dependency:go-offline` layer. It downloads much more than the jar
+needs, and with a BuildKit cache mount the layer holds nothing useful. The image now runs one
+`mvn package`, up to 3 times with a wait, because Maven Central can answer 429 Too Many Requests.

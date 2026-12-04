@@ -84,7 +84,7 @@ date-partitioned results table; a shared cache such as Redis for immutable sched
 
 ## 8. AI Assistance Audit Log
 
-Built with Claude Code (Claude Opus 5.5 and Sonnet 5.5). `docs/AI_AUDIT_LOG.md` records eleven real
+Built with Claude Code (Claude Opus 5.5 and Sonnet 5.5). `docs/AI_AUDIT_LOG.md` records twelve real
 flaws. Example: the yield solver returned -50% without error for a 30/360 bond settled on the 30th
 before a final payment on the 31st (zero time left). A 10,000-bond stress test found it; a guard now
 refuses to solve when price does not depend on yield.
