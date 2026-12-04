@@ -1,22 +1,26 @@
 # Shortcuts for the common commands. Recipe lines must start with a tab.
-# The Docker targets (run, run-edge, serve) work once Phase 9 adds the Dockerfile and Compose file.
 
 COMPOSE = docker compose
+SERVE = $(COMPOSE) -f docker-compose.yml -f docker-compose.serve.yml
 UP = $(COMPOSE) up --build --exit-code-from app
 
 .PHONY: run run-edge serve test bench clean
 
-# The one command: build and evaluate the sample data.
+# The one command: build, then evaluate the sample data. Results go to ./output.
+# Run on your own data with: make run DATA_DIR=/absolute/path/to/folder
 run:
+	mkdir -p output
 	$(UP)
 
 # Same run on deliberately bad input, to show error handling.
 run-edge:
+	mkdir -p output
 	DATA_DIR=./data/edge_cases $(UP)
 
-# Start the REST API and Swagger UI on port 8080.
+# Start the REST API and Swagger UI on http://localhost:8080/swagger-ui.html
 serve:
-	APP_MODE=serve $(COMPOSE) up --build
+	mkdir -p output
+	$(SERVE) up --build
 
 # All tests plus the coverage report.
 test:

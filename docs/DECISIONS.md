@@ -311,3 +311,34 @@ The 2.8 line is built for Spring Boot 3.5. The 3.x line targets Boot 4.
 ## D65. One item pricer for batch and single requests
 `ItemPricer` resolves bond, calendar, settlement, schedule and curve for both paths, so the single
 endpoint and the batch endpoint cannot give different numbers for the same input.
+
+## D66. The evaluation run checks and stores, in that order
+Evaluation is computed from the files and written even if the database holds older data. Stored
+bonds and curves are immutable, so a different version under the same id is reported as a database
+warning in `summary.md`. `app.persist-results=false` skips the database (used by tests).
+
+## D67. Exit codes
+0: every self check passed (bad input rows are reported, not fatal). 1: an invariant failed.
+2: nothing to evaluate (no bonds or no quotes loaded), so a wrong data folder is not "success".
+
+## D68. Which files are required
+`bonds.csv` and `quotes.csv` are required. `curves.csv`, `holidays.csv` and `demand.csv` are
+optional; a missing optional file is not an error.
+
+## D69. Self check details
+"No negative price" is checked on the dirty price. A clean price can be legitimately negative at an
+extreme yield mid-period (dirty below accrued). Accrued at most one coupon applies to regular
+periods only, as the plan says. Checks that need the price to depend on the yield are skipped when
+it cannot (D49).
+
+## D70. Container user
+The image has no `USER` line. The entrypoint starts as root only to read who owns `/output`, then
+runs Java with `setpriv` as that user (or as an unprivileged `app` user if root owns it). A fixed
+non-root user would fail to write results into a folder mounted from a Linux host.
+
+## D71. Port 8080 is published only in serve mode
+The evaluation run needs no port. Publishing it there would make the one command fail on a machine
+where 8080 is busy, so it is in `docker-compose.serve.yml`.
+
+## D72. Large inputs are split into several batches
+Above the batch size limit (50,000) the evaluation prices in several batches, each stored as one run.

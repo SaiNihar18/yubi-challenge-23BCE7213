@@ -68,6 +68,11 @@ public class BatchRunService {
         }
     }
 
+    /** Stores a batch that was priced elsewhere (the evaluation run), without an idempotency key. */
+    public long record(List<PricingRequest> requests, BatchResult result) {
+        return runs.save(newRun(null, hash(requests), result), rows(requests, result));
+    }
+
     public StoredRun get(long runId) {
         return load(runId, false);
     }

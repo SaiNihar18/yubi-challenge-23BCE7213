@@ -32,6 +32,7 @@ app:
   mode: serve
   data-dir: data/sample
   output-dir: output
+  persist-results: true     # evaluate mode: store bonds, curves and the run in PostgreSQL
   pricing:
     threads: 0              # 0 = one thread per CPU core
     chunk-size: 256

@@ -17,7 +17,8 @@ import org.springframework.validation.annotation.Validated;
  * @param mode      how the application runs
  * @param dataDir   folder with the input CSV files
  * @param outputDir folder where result files are written
- * @param pricing   pricing and batch settings
+ * @param persistResults whether an evaluation run is stored in the database
+ * @param pricing        pricing and batch settings
  */
 @Validated
 @ConfigurationProperties(prefix = "app")
@@ -25,6 +26,7 @@ public record AppProperties(
         @NotNull Mode mode,
         @NotBlank String dataDir,
         @NotBlank String outputDir,
+        boolean persistResults,
         @NotNull @Valid Pricing pricing) {
 
     /** Run mode: price the input files and exit, or serve the REST API. */

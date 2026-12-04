@@ -11,6 +11,10 @@ import com.bondforge.domain.BondTerms;
 import com.bondforge.domain.Frequency;
 import com.bondforge.domain.Quote;
 import com.bondforge.domain.QuoteType;
+import com.bondforge.evaluation.Evaluation;
+import com.bondforge.evaluation.EvaluationReport;
+import com.bondforge.evaluation.EvaluationStore;
+import com.bondforge.evaluation.InputData;
 import com.bondforge.error.BondForgeException;
 import com.bondforge.error.ErrorCode;
 import com.bondforge.marketdata.BondLoader;
@@ -76,6 +80,12 @@ class DatabaseIntegrationTest {
 
     @Autowired
     private PricingRunRepository runRepository;
+
+    @Autowired
+    private Evaluation evaluation;
+
+    @Autowired
+    private EvaluationStore evaluationStore;
 
     @BeforeEach
     void emptyTables() {
@@ -244,6 +254,20 @@ class DatabaseIntegrationTest {
 
         assertThat(history).hasSize(3).allSatisfy(r -> assertThat(r.bondId()).isEqualTo("GSEC-710-2034"));
         assertThat(history.get(0).runId()).isEqualTo(latest.run().runId());
+    }
+
+    @Test
+    @DisplayName("An evaluation is stored: bonds, curve and one run with a row per quote")
+    void storesEvaluation() {
+        EvaluationReport report = evaluation.evaluate(InputData.load(Path.of("data", "sample")));
+
+        assertThat(evaluationStore.save(report)).isEmpty();
+        assertThat(evaluationStore.save(report)).as("same data again: no conflicts").isEmpty();
+
+        assertThat(count("bond")).isEqualTo(20);
+        assertThat(count("yield_curve")).isEqualTo(1);
+        assertThat(count("pricing_run")).isEqualTo(2);
+        assertThat(count("pricing_result")).isEqualTo(60);
     }
 
     @Test

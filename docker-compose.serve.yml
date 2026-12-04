@@ -1,0 +1,10 @@
+# Added on top of docker-compose.yml to run the REST API:
+#   docker compose -f docker-compose.yml -f docker-compose.serve.yml up --build
+# The port is published only here, so the evaluation run never fails because port 8080 is busy.
+services:
+  app:
+    environment:
+      APP_MODE: serve
+      LOGGING_LEVEL_ROOT: INFO
+    ports:
+      - "${APP_PORT:-8080}:8080"

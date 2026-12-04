@@ -1,0 +1,43 @@
+# One command: docker compose up --build --exit-code-from app
+# Prices the sample data, writes the results to ./output and exits.
+name: bondforge
+
+services:
+  db:
+    image: postgres:16.16-alpine
+    attach: false          # keep database logs out of the run output
+    environment:
+      # Local, throwaway credentials. The database is not reachable from outside Compose.
+      POSTGRES_DB: bondforge
+      POSTGRES_USER: bondforge
+      POSTGRES_PASSWORD: bondforge
+    healthcheck:
+      # Checks the TCP port: during first-time setup PostgreSQL only listens on a local socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "bondforge", "-d", "bondforge"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    image: bondforge:1.0.0
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_MODE: ${APP_MODE:-evaluate}
+      APP_DATA_DIR: /data
+      APP_OUTPUT_DIR: /output
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/bondforge
+      SPRING_DATASOURCE_USERNAME: bondforge
+      SPRING_DATASOURCE_PASSWORD: bondforge
+      SPRING_MAIN_BANNER_MODE: "off"
+      LOGGING_LEVEL_ROOT: WARN
+    volumes:
+      - ${DATA_DIR:-./data/sample}:/data:ro
+      - ./output:/output
+
+volumes:
+  db-data:

@@ -49,6 +49,10 @@ public final class BatchPricingService {
         this.config = Objects.requireNonNull(config, "config");
     }
 
+    public int maxBatchSize() {
+        return config.maxBatchSize();
+    }
+
     /** Refuses a batch over the size limit with BATCH_TOO_LARGE. Call before loading its data. */
     public void requireWithinLimit(int size) {
         if (size > config.maxBatchSize()) {

@@ -27,4 +27,43 @@ jobs:
           report=target/surefire-reports/TEST-com.bondforge.persistence.DatabaseIntegrationTest.xml
           grep -m1 '<testsuite ' "$report" | grep -o ' tests="[0-9]*"\| errors="[0-9]*"\| skipped="[0-9]*"\| failures="[0-9]*"'
           grep -m1 '<testsuite ' "$report" | grep -q ' skipped="0"'
-      # Phase 9 adds a "docker compose build" step here.
+
+  # A separate machine, so no Docker image or Maven download is cached from the job above.
+  one-command:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Check the Compose files
+        run: docker compose -f docker-compose.yml -f docker-compose.serve.yml config -q
+      - name: One-command run, cold, timed (limit 3 minutes)
+        run: |
+          start=$(date +%s)
+          make run
+          seconds=$(( $(date +%s) - start ))
+          echo "::notice title=Cold make run::${seconds} seconds"
+          echo "Cold \`make run\` on a GitHub runner: ${seconds} seconds" >> "$GITHUB_STEP_SUMMARY"
+          test "$seconds" -le 180
+      - name: Check the results
+        run: |
+          cat output/summary.md
+          cat output/summary.md >> "$GITHUB_STEP_SUMMARY"
+          ls -l output
+          test "$(grep -c ',OK,' output/pricing_results.csv)" = "30"
+          grep -q 'PASSED' output/summary.md
+      - name: Second run on the same database
+        run: |
+          make run
+          ! grep -q 'Database warnings' output/summary.md
+      - name: Edge case run
+        run: |
+          make run-edge
+          grep -q ',ERROR,STALE_CURVE,' output/pricing_results.csv
+          grep -q '## Input errors' output/summary.md
+      - name: Serve mode, every endpoint against the real database
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.serve.yml up -d --build
+          sh .github/smoke-test.sh
+      - name: Container logs after a failure
+        if: failure()
+        run: docker compose logs --no-color | tail -n 200

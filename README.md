@@ -4,7 +4,30 @@ A deterministic, high-throughput bond pricing engine in Java 21 and Spring Boot.
 
 Status: under construction. This file is completed in Phase 11.
 
-## Requirements
+## One command
+
+Needs only Docker with Compose:
+
+```
+make run
+```
+
+Without `make`:
+
+```
+docker compose up --build --exit-code-from app
+```
+
+It builds the image, starts PostgreSQL, prices every quote in `data/sample`, checks invariants,
+writes `output/pricing_results.csv`, `output/demand_results.csv` and `output/summary.md`, and exits.
+Exit code 0 means every self check passed.
+
+- Your own data: `make run DATA_DIR=/absolute/path/to/folder`
+- Bad input, to see error reporting: `make run-edge`
+- REST API and Swagger UI (http://localhost:8080/swagger-ui.html): `make serve`, or
+  `docker compose -f docker-compose.yml -f docker-compose.serve.yml up --build`
+
+## Requirements for local development
 
 - JDK 21 (the build fails on any other major version)
 - No local Maven needed: use the wrapper
